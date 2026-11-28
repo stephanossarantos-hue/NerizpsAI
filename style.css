@@ -1,3 +1,4 @@
+
 :root {
   --bg-black: #000000;
   --surface-dark: #141416;
@@ -84,23 +85,26 @@ html, body {
 .chat-container {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 16px 140px 16px;
+  padding: 20px 16px 140px;
   display: flex;
   flex-direction: column;
 }
 
-.welcome-screen {
+.welcome-screen,
+.welcome {
   margin: auto;
   text-align: center;
   padding: 20px;
 }
 
+.welcome h2,
 .welcome-screen h2 {
   font-size: 22px;
   font-weight: 600;
   margin-bottom: 8px;
 }
 
+.welcome p,
 .welcome-screen p {
   font-size: 14px;
   color: var(--text-secondary);
@@ -110,6 +114,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
 }
 
 /* Message Bubbles */
@@ -120,6 +125,14 @@ html, body {
   font-size: 15px;
   line-height: 1.45;
   word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.message .role {
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 5px;
+  opacity: 0.7;
 }
 
 .message.user {
@@ -129,11 +142,16 @@ html, body {
   border-bottom-right-radius: 4px;
 }
 
+.message.assistant,
 .message.ai {
   align-self: flex-start;
   background-color: transparent;
   color: var(--text-primary);
   padding-left: 4px;
+}
+
+.message.error {
+  color: #ff6961;
 }
 
 /* Fixed Bottom Dock */
@@ -144,7 +162,7 @@ html, body {
   right: 0;
   max-width: 768px;
   margin: 0 auto;
-  padding: 10px 14px 12px 14px;
+  padding: 10px 14px 12px;
   background: linear-gradient(to top, #000000 75%, rgba(0, 0, 0, 0));
   z-index: 20;
 }
@@ -160,8 +178,10 @@ html, body {
   margin-bottom: 10px;
 }
 
+#prompt,
 #prompt-input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   color: var(--text-primary);
@@ -172,13 +192,14 @@ html, body {
   padding: 4px 0;
 }
 
+#prompt::placeholder,
 #prompt-input::placeholder {
   color: var(--text-secondary);
 }
 
 .send-btn {
-  width: 32px;
-  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   border-radius: 50%;
   border: none;
   background: #ffffff;
@@ -189,13 +210,17 @@ html, body {
   cursor: pointer;
   flex-shrink: 0;
   transition: opacity 0.2s;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 8px;
 }
 
 .send-btn:disabled {
   opacity: 0.3;
+  cursor: not-allowed;
 }
 
-/* Bottom Category Switcher Bar with Blur */
+/* Bottom Navigation */
 .bottom-nav {
   display: flex;
   justify-content: space-around;
@@ -229,7 +254,7 @@ html, body {
   color: var(--text-primary);
 }
 
-/* Blurred Slide-Up Settings Frame */
+/* Settings Drawer */
 .settings-drawer {
   position: fixed;
   bottom: 68px;
@@ -237,7 +262,7 @@ html, body {
   right: 14px;
   max-width: 740px;
   margin: 0 auto;
-  background: rgba(22, 22, 26, 0.78);
+  background: rgba(22, 22, 26, 0.92);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--border-subtle);
@@ -306,8 +331,10 @@ label {
   gap: 6px;
 }
 
-input, select {
+input,
+select {
   width: 100%;
+  min-width: 0;
   background: rgba(0, 0, 0, 0.55);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
@@ -340,4 +367,65 @@ input, select {
 .status-text {
   font-size: 11px;
   color: #32d74b;
+}
+
+/* API Key Confirmation */
+.key-confirm[hidden] {
+  display: none !important;
+}
+
+.key-confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.key-confirm-content {
+  width: 100%;
+  max-width: 340px;
+  background: #1c1c1e;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.key-confirm-content h3 {
+  font-size: 18px;
+}
+
+.key-confirm-content p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.key-confirm-content button {
+  min-height: 40px;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .brand {
+    gap: 6px;
+  }
+
+  .top-header h1 {
+    font-size: 16px;
+  }
+
+  .nav-tab {
+    font-size: 12px;
+  }
+
+  .setting-row {
+    gap: 8px;
+  }
 }
