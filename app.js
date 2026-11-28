@@ -1,4 +1,3 @@
-
 const $ = id => document.getElementById(id);
 
 const KEY_NAME = "nerizps_gemini_key";
