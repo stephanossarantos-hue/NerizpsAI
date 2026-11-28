@@ -4,23 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NerizpsAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
   <main class="app">
     <header>
-      <h1>NerizpsAI</h1>
-      <p>A simple AI coding assistant. Build something original.</p>
+      <div class="brand">
+        <span class="badge">AI Studio</span>
+        <h1>NerizpsAI</h1>
+      </div>
+      <p>Your intelligent coding assistant. Build something original.</p>
     </header>
 
-    <section class="settings" aria-label="Gemini settings">
+    <section class="card settings" aria-label="Gemini settings">
       <label for="apiKey">Your Gemini API key</label>
 
       <div class="key-row">
         <input
           id="apiKey"
           type="text"
-          placeholder="Paste your Gemini API key"
+          placeholder="Paste your Gemini API key (AIza...)"
           autocomplete="off"
           spellcheck="false"
         >
@@ -31,15 +39,17 @@
           aria-label="Show API key"
           title="Show API key"
         >👁</button>
-        <button id="saveKey" type="button">Save key</button>
+        <button id="saveKey" type="button" class="primary">Save key</button>
       </div>
 
       <div class="settings-row">
-        <label for="model">Model</label>
-        <select id="model">
-          <option value="gemini-1.5-flash" selected>Gemini 1.5 Flash</option>
-          <option value="gemini-1.5-flash-8b">Gemini 1.5 Flash-8B</option>
-        </select>
+        <div class="control-group">
+          <label for="model">Model</label>
+          <select id="model">
+            <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+          </select>
+        </div>
         <span id="keyStatus" role="status">No API key saved</span>
       </div>
 
@@ -58,61 +68,67 @@
         aria-labelledby="keyConfirmTitle"
       >
         <h2 id="keyConfirmTitle">Show API key?</h2>
-        <p>Do you want to see the text?</p>
+        <p>Do you want to reveal your saved key on screen?</p>
 
         <div class="modal-actions">
-          <button id="confirmShowKey" type="button">Yes</button>
-          <button id="confirmHideKey" type="button" class="secondary">No</button>
+          <button id="confirmShowKey" type="button" class="primary">Yes, show it</button>
+          <button id="confirmHideKey" type="button" class="secondary">Cancel</button>
         </div>
       </section>
     </div>
 
-    <section class="chat">
+    <section class="card chat">
       <div class="chat-options">
-        <label for="language">Code language</label>
-        <select id="language">
-          <option>Auto-detect</option>
-          <option>Roblox Luau</option>
-          <option>Lua</option>
-          <option>HTML</option>
-          <option>CSS</option>
-          <option>JavaScript</option>
-          <option>Python</option>
-          <option>C++</option>
-          <option>Java</option>
-          <option>C#</option>
-        </select>
+        <div class="option-item">
+          <label for="language">Code language</label>
+          <select id="language">
+            <option>Auto-detect</option>
+            <option>Roblox Luau</option>
+            <option>Lua</option>
+            <option>HTML</option>
+            <option>CSS</option>
+            <option>JavaScript</option>
+            <option>Python</option>
+            <option>C++</option>
+            <option>Java</option>
+            <option>C#</option>
+          </select>
+        </div>
 
-        <label for="device">Target</label>
-        <select id="device">
-          <option>Laptop / PC</option>
-          <option>Mobile</option>
-        </select>
+        <div class="option-item">
+          <label for="device">Target</label>
+          <select id="device">
+            <option>Laptop / PC</option>
+            <option>Mobile</option>
+          </select>
+        </div>
 
-        <button id="clearChat" type="button" class="secondary">
-          New chat
+        <button id="clearChat" type="button" class="secondary new-chat-btn">
+          + New chat
         </button>
       </div>
 
       <div id="messages" class="messages" aria-live="polite">
         <div class="welcome">
-          What do you want to build today?
+          <div class="welcome-icon">✦</div>
+          <h2>What do you want to build today?</h2>
+          <p>Select your language and target device above, then describe your idea.</p>
         </div>
       </div>
 
       <form id="chatForm">
         <textarea
           id="prompt"
-          rows="3"
-          placeholder="Describe what you want to create…"
+          rows="2"
+          placeholder="Describe what you want to create..."
           required
         ></textarea>
 
-        <button id="send" type="submit">Send</button>
+        <button id="send" type="submit" class="primary">Send</button>
       </form>
 
       <p class="footnote">
-        AI-generated code can contain mistakes. Review it before using it.
+        AI-generated code can contain mistakes. Always review and test before publishing.
       </p>
     </section>
   </main>
