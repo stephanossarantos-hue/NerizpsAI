@@ -283,7 +283,7 @@ async function sendMessage(event) {
     }
 
     const url =
-      `https://generativelanguage.googleapis.com/v1beta/models/` +
+      `https://generativelanguage.googleapis.com/v1/models/` +
       `${encodeURIComponent(model)}:generateContent` +
       `?key=${encodeURIComponent(key)}`;
 
