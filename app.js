@@ -92,6 +92,18 @@ document.addEventListener("keydown", event => {
 
 updateKeyStatus();
 
+// Convert display labels like "Gemini 1.5 Flash" into API model IDs.
+function normalizeModelId(rawModel) {
+  const trimmed = (rawModel || "").trim();
+  if (!trimmed) return "";
+
+  const lower = trimmed.toLowerCase();
+  if (lower === "gemini 1.5 flash") return "gemini-1.5-flash";
+  if (lower === "gemini 1.5 pro") return "gemini-1.5-pro";
+
+  return lower.replace(/\s+/g, "-");
+}
+
 // Add chat messages safely.
 function addMessage(role, text, isError = false) {
   const box = $("messages");
@@ -276,14 +288,14 @@ async function sendMessage(event) {
   );
 
   try {
-    const model = $("model").value;
+    const model = normalizeModelId($("model").value);
 
     if (!model) {
       throw new Error("Please select a Gemini model.");
     }
 
     const url =
-      `https://generativelanguage.googleapis.com/v1/models/` +
+      `https://generativelanguage.googleapis.com/v1beta/models/` +
       `${encodeURIComponent(model)}:generateContent` +
       `?key=${encodeURIComponent(key)}`;
 
