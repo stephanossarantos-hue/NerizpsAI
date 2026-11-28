@@ -2,140 +2,61 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NerizpsAI</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-container">
-    <!-- Top Header -->
-    <header class="top-header">
-      <div class="brand">
-        <span class="badge">AI STUDIO</span>
-        <h1>NerizpsAI</h1>
-      </div>
-      <button id="new-chat-btn" class="icon-btn" title="New Chat">+</button>
+  <div class="app">
+    <header>
+      <span class="badge">AI STUDIO</span>
+      <h1>NerizpsAI</h1>
+      <p>Your intelligent coding assistant. Build something original.</p>
     </header>
 
-    <!-- Main Chat Area -->
-    <main id="chat-container" class="chat-container">
-      <div class="welcome-screen" id="welcome-screen">
-        <h2>What do you want to build today?</h2>
-        <p>Your intelligent coding assistant. Build something original.</p>
-      </div>
-      <div id="messages" class="messages"></div>
+    <section class="settings">
+      <label for="apiKeyInput">Your Gemini API key</label>
+      <input type="password" id="apiKeyInput" placeholder="Paste your API key..." />
+      <button type="button" id="saveKeyBtn">Save key</button>
+
+      <label for="modelSelect">Model</label>
+      <select id="modelSelect">
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+        <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro Preview</option>
+      </select>
+
+      <label for="languageSelect">Code language</label>
+      <select id="languageSelect">
+        <option value="auto">Auto-detect</option>
+        <option value="roblox">Roblox Luau</option>
+        <option value="html">HTML</option>
+        <option value="css">CSS</option>
+        <option value="javascript">JavaScript</option>
+        <option value="python">Python</option>
+        <option value="cpp">C++</option>
+        <option value="java">Java</option>
+        <option value="csharp">C#</option>
+      </select>
+
+      <label for="targetSelect">Target</label>
+      <select id="targetSelect">
+        <option value="pc">Laptop / PC</option>
+        <option value="mobile">Mobile</option>
+      </select>
+
+      <button type="button" id="newChatBtn">+ New chat</button>
+    </section>
+
+    <main id="chatContainer">
+      <div id="messages"></div>
     </main>
 
-    <!-- Bottom Fixed Area -->
-    <div class="bottom-dock">
-      <!-- Chat Input Bar -->
-      <div class="input-wrapper">
-        <textarea 
-          id="prompt-input" 
-          rows="1" 
-          placeholder="Message NerizpsAI..."
-        ></textarea>
-        <button id="send-btn" class="send-btn" aria-label="Send">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="19" x2="12" y2="5"></line>
-            <polyline points="5 12 12 5 19 12"></polyline>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Bottom Category / Switcher Bar -->
-      <nav class="bottom-nav">
-        <button class="nav-tab active" data-target="chat">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span>Chat</span>
-        </button>
-        <button class="nav-tab" data-target="settings-drawer">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          <span>API & Settings</span>
-        </button>
-      </nav>
-    </div>
-
-    <!-- Blurred Slide-Up Settings Frame -->
-    <div id="settings-drawer" class="settings-drawer hidden">
-      <div class="drawer-header">
-        <h3>Configuration</h3>
-        <button id="close-drawer" class="close-btn">&times;</button>
-      </div>
-
-      <div class="drawer-content">
-        <div class="setting-group">
-          <label for="api-key-input">Your Gemini API key</label>
-          <div class="key-row">
-            <input type="password" id="api-key-input" placeholder="Paste your API key..." />
-            <button id="toggle-key-btn" class="secondary-btn">👁</button>
-            <button id="save-key-btn" class="primary-btn">Save</button>
-          </div>
-          <small id="key-status" class="status-text">Your key stays in this browser session.</small>
-        </div>
-
-        <div class="setting-group">
-          <label for="model-select">Model</label>
-          <select id="model-select">
-            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
-            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro Preview</option>
-          </select>
-        </div>
-
-        <div class="setting-row">
-          <div class="setting-group">
-            <label for="language-select">Code language</label>
-            <select id="language-select">
-              <option value="auto">Auto-detect</option>
-              <option value="roblox">Roblox Luau</option>
-              <option value="html">HTML / CSS / JS</option>
-              <option value="python">Python</option>
-              <option value="cpp">C++</option>
-            </select>
-          </div>
-
-          <div class="setting-group">
-            <label for="target-select">Target</label>
-            <select id="target-select">
-              <option value="pc">Laptop / PC</option>
-              <option value="mobile">Mobile</option>
-            </select>
-          </div>
-        </div>
-      </div>
-    </div>
+    <form id="chatForm">
+      <textarea id="promptInput" rows="2" placeholder="Describe what you want to create..."></textarea>
+      <button type="submit" id="sendBtn">Send</button>
+    </form>
   </div>
 
   <script src="app.js"></script>
-  <script>
-    // UI Switcher Logic for the Bottom Category Frame
-    const navTabs = document.querySelectorAll('.nav-tab');
-    const settingsDrawer = document.getElementById('settings-drawer');
-    const closeDrawerBtn = document.getElementById('close-drawer');
-
-    navTabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        navTabs.forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-
-        if (tab.dataset.target === 'settings-drawer') {
-          settingsDrawer.classList.remove('hidden');
-        } else {
-          settingsDrawer.classList.add('hidden');
-        }
-      });
-    });
-
-    closeDrawerBtn.addEventListener('click', () => {
-      settingsDrawer.classList.add('hidden');
-      navTabs.forEach(t => t.classList.remove('active'));
-      document.querySelector('[data-target="chat"]').classList.add('active');
-    });
-  </script>
 </body>
 </html>
