@@ -16,12 +16,12 @@ function updateKeyStatus() {
   const saved = Boolean(getKey());
 
   $("keyStatus").textContent = saved
-    ? "API key saved for this session"
+    ? "● API key saved for this session"
     : "No API key saved";
 
   $("keyStatus").style.color = saved
-    ? "#18794e"
-    : "#687384";
+    ? "#34d399"
+    : "#94a3b8";
 }
 
 // Restore saved key for this browser session.
@@ -38,6 +38,7 @@ $("saveKey").addEventListener("click", () => {
 
   if (!key) {
     $("keyStatus").textContent = "Paste your API key first";
+    $("keyStatus").style.color = "#fca5a5";
     return;
   }
 
@@ -92,14 +93,14 @@ document.addEventListener("keydown", event => {
 
 updateKeyStatus();
 
-// Convert display labels like "Gemini 1.5 Flash" into API model IDs.
+// Convert display labels into valid Gemini API model IDs.
 function normalizeModelId(rawModel) {
   const trimmed = (rawModel || "").trim();
-  if (!trimmed) return "";
+  if (!trimmed) return "gemini-2.5-flash";
 
   const lower = trimmed.toLowerCase();
-  if (lower === "gemini 1.5 flash") return "gemini-1.5-flash";
-  if (lower === "gemini 1.5 pro") return "gemini-1.5-pro";
+  if (lower === "gemini 2.5 flash") return "gemini-2.5-flash";
+  if (lower === "gemini 2.5 pro") return "gemini-2.5-pro";
 
   return lower.replace(/\s+/g, "-");
 }
@@ -109,29 +110,21 @@ function addMessage(role, text, isError = false) {
   const box = $("messages");
 
   const welcome = box.querySelector(".welcome");
-
   if (welcome) {
     welcome.remove();
   }
 
   const item = document.createElement("div");
-
-  item.className =
-    "message" + (isError ? " error" : "");
+  item.className = `message ${role}${isError ? " error" : ""}`;
 
   const label = document.createElement("div");
-
   label.className = "role";
-
-  label.textContent =
-    role === "user" ? "You" : "NerizpsAI";
+  label.textContent = role === "user" ? "You" : "NerizpsAI";
 
   const body = document.createElement("div");
-
   body.textContent = text;
 
   item.append(label, body);
-
   box.append(item);
 
   box.scrollTop = box.scrollHeight;
@@ -176,28 +169,21 @@ async function requestGemini(url, payload) {
       `Gemini API request failed (${response.status}).`;
 
     // Temporary server errors.
-    if (
-      [500, 502, 503, 504].includes(response.status)
-    ) {
+    if ([500, 502, 503, 504].includes(response.status)) {
       if (attempt < maxAttempts) {
-        const retryAfter = Number(
-          response.headers.get("Retry-After")
-        );
-
+        const retryAfter = Number(response.headers.get("Retry-After"));
         const delay =
           Number.isFinite(retryAfter) && retryAfter > 0
             ? Math.min(retryAfter * 1000, 30000)
             : 2000 * Math.pow(2, attempt - 1);
 
         await sleep(delay + Math.random() * 1000);
-
         continue;
       }
 
       throw new Error(
         "Gemini servers are temporarily overloaded. " +
-        "Four attempts failed. Please try again later. " +
-        "(" + detail + ")"
+        "Four attempts failed. Please try again later. (" + detail + ")"
       );
     }
 
@@ -205,16 +191,12 @@ async function requestGemini(url, payload) {
     if (response.status === 429) {
       throw new Error(
         "Gemini API rate limit or quota reached. " +
-        "Check your Google AI Studio usage and quota. " +
-        "(" + detail + ")"
+        "Check your Google AI Studio usage and quota. (" + detail + ")"
       );
     }
 
     // Invalid request or model.
-    if (
-      response.status === 400 ||
-      response.status === 404
-    ) {
+    if (response.status === 400 || response.status === 404) {
       throw new Error(
         "Invalid request or unavailable Gemini model. " +
         "Check your model settings. (" + detail + ")"
@@ -222,19 +204,14 @@ async function requestGemini(url, payload) {
     }
 
     // API key or permissions.
-    if (
-      response.status === 401 ||
-      response.status === 403
-    ) {
+    if (response.status === 401 || response.status === 403) {
       throw new Error(
         "API key or permission problem. " +
         "Check your Google AI Studio API key. (" + detail + ")"
       );
     }
 
-    throw new Error(
-      `Gemini returned HTTP ${response.status}: ${detail}`
-    );
+    throw new Error(`Gemini returned HTTP ${response.status}: ${detail}`);
   }
 
   throw new Error("Gemini request failed.");
@@ -242,12 +219,11 @@ async function requestGemini(url, payload) {
 
 // Send chat message.
 async function sendMessage(event) {
-  event.preventDefault();
+  if (event) event.preventDefault();
 
   if (busy) return;
 
   const prompt = $("prompt").value.trim();
-
   if (!prompt) return;
 
   const key = getKey();
@@ -258,18 +234,13 @@ async function sendMessage(event) {
       "Add your Gemini API key above, then press Save key.",
       true
     );
-
     $("apiKey").focus();
-
     return;
   }
 
   busy = true;
-
   $("send").disabled = true;
-
   $("send").textContent = "Sending...";
-
   $("prompt").value = "";
 
   addMessage("user", prompt);
@@ -282,20 +253,13 @@ async function sendMessage(event) {
     `Preferred code language: ${language}.\n\n` +
     prompt;
 
-  const pending = addMessage(
-    "assistant",
-    "Connecting to Gemini..."
-  );
+  const pending = addMessage("assistant", "Thinking...");
 
   try {
     const model = normalizeModelId($("model").value);
 
-    if (!model) {
-      throw new Error("Please select a Gemini model.");
-    }
-
     const url =
-      `https://generativelanguage.googleapis.com/v1/models/` +
+      `https://generativelanguage.googleapis.com/v1beta/models/` +
       `${encodeURIComponent(model)}:generateContent` +
       `?key=${encodeURIComponent(key)}`;
 
@@ -332,7 +296,6 @@ async function sendMessage(event) {
 
     if (!answer) {
       const reason = data.promptFeedback?.blockReason;
-
       throw new Error(
         reason
           ? `Gemini blocked this prompt: ${reason}. Try rephrasing it.`
@@ -341,7 +304,6 @@ async function sendMessage(event) {
     }
 
     pending.remove();
-
     addMessage("assistant", answer);
 
     history.push(
@@ -355,37 +317,33 @@ async function sendMessage(event) {
       }
     );
 
-    // Keep history manageable.
     if (history.length > 24) {
       history = history.slice(-24);
     }
-
   } catch (error) {
     pending.remove();
-
     addMessage(
       "assistant",
-      "Could not get a Gemini response: " +
-      error.message,
+      "Could not get a Gemini response: " + error.message,
       true
     );
-
   } finally {
     busy = false;
-
     $("send").disabled = false;
-
     $("send").textContent = "Send";
-
     $("prompt").focus();
   }
 }
 
-// Chat form.
-$("chatForm").addEventListener(
-  "submit",
-  sendMessage
-);
+// Chat form submit & Enter-to-send shortcut.
+$("chatForm").addEventListener("submit", sendMessage);
+
+$("prompt").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
 
 // New chat.
 $("clearChat").addEventListener("click", () => {
@@ -395,6 +353,8 @@ $("clearChat").addEventListener("click", () => {
 
   $("messages").innerHTML =
     '<div class="welcome">' +
-    'What do you want to build today?' +
+      '<div class="welcome-icon">✦</div>' +
+      '<h2>What do you want to build today?</h2>' +
+      '<p>Select your language and target device above, then describe your idea.</p>' +
     '</div>';
 });
