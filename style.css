@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f7;color:#20242b;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.app{width:min(900px,calc(100% - 32px));margin:36px auto}
+header{margin-bottom:24px}
+h1{font-size:30px;margin:0 0 4px}
+header p{margin:0;color:#626b78}
+.settings,.chat{background:#fff;border:1px solid #dfe3e8;border-radius:12px;padding:18px;margin-bottom:16px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+input,select,textarea{font:inherit;border:1px solid #cbd1d9;border-radius:8px;padding:10px;background:#fff;color:#20242b;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #9ab9ef;outline-offset:1px}
+.key-row{display:flex;gap:8px}
+.key-row input{flex:1}
+button{border:0;border-radius:8px;padding:10px 16px;background:#245fc5;color:white;font:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+button.secondary{background:#e9edf3;color:#263244}
+.settings-row{display:flex;align-items:center;gap:10px;margin:12px 0}
+.settings-row label{margin:0}
+#keyStatus{margin-left:auto;color:#687384;font-size:13px}
+small,.footnote{color:#697383;font-size:12px}
+.chat-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chat-options label{margin:0}
+.chat-options select{margin-right:12px}
+.messages{height:min(55vh,520px);overflow:auto;border:1px solid #e1e5eb;border-radius:8px;padding:14px;background:#fbfcfd}
+.welcome{color:#707988;text-align:center;padding:35px 10px}
+.message{margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.message .role{font-weight:700;font-size:13px;margin-bottom:4px;color:#46566d}
+.message pre{white-space:pre-wrap;overflow-x:auto;background:#f0f2f5;padding:12px;border-radius:8px}
+.message.error{color:#a32222}
+#chatForm{display:flex;gap:10px;margin-top:12px;align-items:flex-end}
+#prompt{flex:1;resize:vertical;min-height:54px}
+.footnote{margin:8px 0 0}
+@media(max-width:600px){.app{margin:20px auto}.key-row{flex-wrap:wrap}.key-row input{flex-basis:100%}#chatForm{flex-direction:column;align-items:stretch}.settings-row{flex-wrap:wrap}#keyStatus{margin-left:0}}
