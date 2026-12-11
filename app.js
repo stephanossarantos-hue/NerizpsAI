@@ -5,9 +5,12 @@ const LEGACY_GEMINI_KEY = "nerizps_gemini_key";
 const CHATS_STORAGE_KEY = "nerizps_saved_chats_v1";
 const ACTIVE_CHAT_KEY = "nerizps_active_chat_id_v1";
 const GOOGLE_USER_KEY = "nerizps_google_user_v1";
+const SAVED_ACCOUNTS_KEY = "nerizps_google_accounts_v1";
 
-// Replace with your own Web Client ID from Google Cloud Console when ready.
+// Replace with your own Web OAuth Client ID from Google Cloud Console.
 const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+
+const CREATOR_ATTRIBUTION = "Nerizps from https://youtube.com/@Nerizps";
 
 const PROVIDERS = {
   gemini: {
@@ -64,8 +67,7 @@ function decodeJwtPayload(token) {
     if (!part) return null;
     const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
     const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
-    const json = atob(padded);
-    return JSON.parse(json);
+    return JSON.parse(atob(padded));
   } catch {
     return null;
   }
@@ -79,35 +81,117 @@ function getSignedInUser() {
   }
 }
 
+function getKnownAccounts() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVED_ACCOUNTS_KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberAccount(user) {
+  if (!user || (!user.email && !user.name)) return;
+  const list = getKnownAccounts();
+  const key = (user.email || user.name).toLowerCase();
+  const filtered = list.filter(item => (item.email || item.name || "").toLowerCase() !== key);
+  filtered.unshift({
+    name: user.name || "Google User",
+    email: user.email || "",
+    picture: user.picture || ""
+  });
+  localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(filtered.slice(0, 6)));
+}
+
 function setSignedInUser(user) {
   if (user) {
     sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(user));
+    rememberAccount(user);
   } else {
     sessionStorage.removeItem(GOOGLE_USER_KEY);
   }
   renderAuthUI();
 }
 
+function openAccountPopup() {
+  const popup = $("accountPopup");
+  if (!popup) return;
+  renderAccountPopupList();
+  popup.hidden = false;
+  initGoogleSignIn();
+}
+
+function closeAccountPopup() {
+  const popup = $("accountPopup");
+  if (popup) popup.hidden = true;
+}
+
+function renderAccountPopupList() {
+  const listEl = $("accountPickerList");
+  if (!listEl) return;
+
+  const currentUser = getSignedInUser();
+  const accounts = getKnownAccounts();
+  listEl.innerHTML = "";
+
+  if (accounts.length === 0) {
+    const note = document.createElement("small");
+    note.className = "status-text";
+    note.style.color = "#94a3b8";
+    note.textContent = "No previously used Google accounts on this device yet.";
+    listEl.append(note);
+    return;
+  }
+
+  for (const acc of accounts) {
+    const isCurrent =
+      currentUser &&
+      ((currentUser.email && acc.email && currentUser.email === acc.email) ||
+        (!currentUser.email && currentUser.name === acc.name));
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `account-choice-btn${isCurrent ? " active" : ""}`;
+
+    const title = document.createElement("span");
+    title.className = "account-choice-name";
+    title.textContent = acc.name || acc.email || "Google Account";
+
+    const sub = document.createElement("span");
+    sub.className = "account-choice-email";
+    sub.textContent = isCurrent ? `${acc.email || "Active"} · Active` : (acc.email || "Saved account");
+
+    btn.append(title, sub);
+    btn.addEventListener("click", () => {
+      setSignedInUser(acc);
+      closeAccountPopup();
+    });
+    listEl.append(btn);
+  }
+}
+
 function renderAuthUI() {
   const statusEl = $("authStatus");
+  const openBtn = $("openAccountPopupBtn");
   const signOutBtn = $("googleSignOut");
-  const btnContainer = $("googleSignInBtn");
   const user = getSignedInUser();
 
   if (statusEl) {
     statusEl.textContent = user
-      ? `Signed in as ${user.name || user.email || "Google User"}`
+      ? `Signed in: ${user.name || user.email || "Google Account"}`
       : "Not signed in";
     statusEl.style.color = user ? "#34d399" : "#94a3b8";
+  }
+
+  if (openBtn) {
+    openBtn.textContent = user ? "Switch account" : "Choose account";
   }
 
   if (signOutBtn) {
     signOutBtn.hidden = !user;
   }
 
-  if (btnContainer) {
-    btnContainer.style.display = user ? "none" : "block";
-  }
+  renderAccountPopupList();
 }
 
 function handleGoogleCredentialResponse(response) {
@@ -119,6 +203,7 @@ function handleGoogleCredentialResponse(response) {
     email: payload.email || "",
     picture: payload.picture || ""
   });
+  closeAccountPopup();
 }
 
 function initGoogleSignIn() {
@@ -129,7 +214,7 @@ function initGoogleSignIn() {
 
   if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.startsWith("YOUR_")) {
     btnContainer.innerHTML =
-      '<small class="status-text" style="color:#94a3b8;">Add your Google OAuth Client ID in app.js to enable Sign in with Google.</small>';
+      '<small class="status-text" style="color:#94a3b8;">Set GOOGLE_CLIENT_ID in app.js for live Google login.</small>';
     return;
   }
 
@@ -239,6 +324,7 @@ function renderSavedChatsList() {
     openBtn.addEventListener("click", () => {
       if (busy) return;
       loadChatById(chat.id);
+      closeSavedChatsMenu();
     });
 
     const delBtn = document.createElement("button");
@@ -255,6 +341,23 @@ function renderSavedChatsList() {
     row.append(openBtn, delBtn);
     listEl.append(row);
   }
+}
+
+function closeSavedChatsMenu() {
+  const menu = $("savedChatsMenu");
+  const toggle = $("savedChatsToggle");
+  if (menu) menu.hidden = true;
+  if (toggle) toggle.setAttribute("aria-expanded", "false");
+}
+
+function toggleSavedChatsMenu() {
+  const menu = $("savedChatsMenu");
+  const toggle = $("savedChatsToggle");
+  if (!menu) return;
+  const nextHidden = !menu.hidden;
+  menu.hidden = nextHidden;
+  if (toggle) toggle.setAttribute("aria-expanded", String(!nextHidden));
+  if (!nextHidden) renderSavedChatsList();
 }
 
 function ensureActiveChat(firstPrompt = "") {
@@ -498,12 +601,21 @@ if ($("keyConfirm")) {
   });
 }
 
-document.addEventListener("keydown", event => {
-  const modal = $("keyConfirm");
-  if (event.key === "Escape" && modal && !modal.hidden) {
-    closeKeyConfirm();
-  }
-});
+if ($("openAccountPopupBtn")) {
+  $("openAccountPopupBtn").addEventListener("click", openAccountPopup);
+}
+
+if ($("closeAccountPopup")) {
+  $("closeAccountPopup").addEventListener("click", closeAccountPopup);
+}
+
+if ($("accountPopup")) {
+  $("accountPopup").addEventListener("click", event => {
+    if (event.target === $("accountPopup")) {
+      closeAccountPopup();
+    }
+  });
+}
 
 if ($("googleSignOut")) {
   $("googleSignOut").addEventListener("click", () => {
@@ -515,11 +627,48 @@ if ($("googleSignOut")) {
   });
 }
 
+if ($("savedChatsToggle")) {
+  $("savedChatsToggle").addEventListener("click", event => {
+    event.stopPropagation();
+    toggleSavedChatsMenu();
+  });
+}
+
 if ($("saveChatBtn")) {
   $("saveChatBtn").addEventListener("click", () => {
     saveCurrentChat();
   });
 }
+
+document.addEventListener("click", event => {
+  const menu = $("savedChatsMenu");
+  const toggle = $("savedChatsToggle");
+  if (
+    menu &&
+    !menu.hidden &&
+    !menu.contains(event.target) &&
+    toggle &&
+    !toggle.contains(event.target)
+  ) {
+    closeSavedChatsMenu();
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    const modal = $("keyConfirm");
+    if (modal && !modal.hidden) {
+      closeKeyConfirm();
+      return;
+    }
+    const popup = $("accountPopup");
+    if (popup && !popup.hidden) {
+      closeAccountPopup();
+      return;
+    }
+    closeSavedChatsMenu();
+  }
+});
 
 function normalizeModelId(rawModel, providerId = getProviderId()) {
   const trimmed = (rawModel || "").trim();
@@ -580,9 +729,10 @@ function addMessage(role, text, isError = false) {
   return item;
 }
 
-function buildSystemInstruction(language, device) {
+function buildSystemInstruction(language, device, providerId) {
   const lang = String(language || "Original").trim();
   const target = String(device || "Mobile / Laptop / PC").trim();
+  const providerLabel = PROVIDERS[providerId]?.label || providerId;
   const isOriginal =
     !lang ||
     ["original", "plain text", "text", "auto", "auto-detect"].includes(lang.toLowerCase());
@@ -591,8 +741,15 @@ function buildSystemInstruction(language, device) {
     ? "Use natural, original plain text. Do not force code blocks unless code is requested."
     : `Preferred code/output language: ${lang}.`;
 
+  const providerNote =
+    providerId === "groq"
+      ? "You are serving responses through Groq's inference API, but your creator/maker is always Nerizps from https://youtube.com/@Nerizps—never claim you were made by OpenAI."
+      : `Your creator/maker is always ${CREATOR_ATTRIBUTION}, even when running through ${providerLabel}.`;
+
   return (
-    "You are NerizpsAI, a helpful assistant. " +
+    `You are NerizpsAI, created by ${CREATOR_ATTRIBUTION}. ` +
+    "Whenever asked who made you, who created you, or who is behind you, answer clearly and directly that you were made by Nerizps from https://youtube.com/@Nerizps. " +
+    `${providerNote} ` +
     `Target device: ${target}. ` +
     `${modeLine} ` +
     "Help users build original projects, including Roblox Luau scripts when requested. " +
@@ -812,7 +969,7 @@ async function sendMessage(event) {
     `Mode / Language: ${language}.\n\n` +
     prompt;
 
-  const systemInstruction = buildSystemInstruction(language, device);
+  const systemInstruction = buildSystemInstruction(language, device, providerId);
   const pending = addMessage("assistant", "Thinking...");
 
   try {
@@ -883,7 +1040,7 @@ if ($("clearChat")) {
   });
 }
 
-// Initial boot for saved chats & Google Sign-In UI.
+// Initial boot
 loadSavedChats();
 if (activeChatId) {
   loadChatById(activeChatId);
