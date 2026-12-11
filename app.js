@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 
-const KEY_PREFIX = "nerizps_api_key_";
+const KEY_PREFIX = "nerizps_api_key";
 const LEGACY_GEMINI_KEY = "nerizps_gemini_key";
 const CHATS_STORAGE_KEY = "nerizps_saved_chats_v1";
 const ACTIVE_CHAT_KEY = "nerizps_active_chat_id_v1";
@@ -10,8 +10,8 @@ const SAVED_ACCOUNTS_KEY = "nerizps_google_accounts_v1";
 // Point this to your backend/serverless endpoint that sends and verifies email codes.
 // Example endpoints:
 //   POST ${VERIFY_API_URL}/send-code    -> { email }
-//   POST ${VERIFY_API_URL}/verify-code  -> { email, code } -> { ok: true, name?, email }
-const VERIFY_API_URL = "";
+//   POST ${VERIFY_API_URL}/verify-code  -> { email, code } -> { ok: true, name? }
+const VERIFY_API_URL = "https://wild-forest-73d4.stephanossarantos.workers.dev";
 
 const CREATOR_ATTRIBUTION = "Nerizps from https://youtube.com/@Nerizps";
 
