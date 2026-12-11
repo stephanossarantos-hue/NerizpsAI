@@ -7,8 +7,11 @@ const ACTIVE_CHAT_KEY = "nerizps_active_chat_id_v1";
 const GOOGLE_USER_KEY = "nerizps_google_user_v1";
 const SAVED_ACCOUNTS_KEY = "nerizps_google_accounts_v1";
 
-// Replace with your own Web OAuth Client ID from Google Cloud Console.
-const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+// Point this to your backend/serverless endpoint that sends and verifies email codes.
+// Example endpoints:
+//   POST ${VERIFY_API_URL}/send-code    -> { email }
+//   POST ${VERIFY_API_URL}/verify-code  -> { email, code } -> { ok: true, name?, email }
+const VERIFY_API_URL = "";
 
 const CREATOR_ATTRIBUTION = "Nerizps from https://youtube.com/@Nerizps";
 
@@ -57,21 +60,10 @@ let savedChats = [];
 let activeChatId = null;
 let history = [];
 let busy = false;
+let pendingVerificationEmail = "";
 
 const sleep = ms =>
   new Promise(resolve => setTimeout(resolve, ms));
-
-function decodeJwtPayload(token) {
-  try {
-    const part = token.split(".")[1];
-    if (!part) return null;
-    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
-    return JSON.parse(atob(padded));
-  } catch {
-    return null;
-  }
-}
 
 function getSignedInUser() {
   try {
@@ -91,20 +83,20 @@ function getKnownAccounts() {
 }
 
 function rememberAccount(user) {
-  if (!user || (!user.email && !user.name)) return;
+  if (!user || !user.email) return;
   const list = getKnownAccounts();
-  const key = (user.email || user.name).toLowerCase();
-  const filtered = list.filter(item => (item.email || item.name || "").toLowerCase() !== key);
+  const key = user.email.trim().toLowerCase();
+  const filtered = list.filter(item => (item.email || "").trim().toLowerCase() !== key);
   filtered.unshift({
-    name: user.name || "Google User",
-    email: user.email || "",
-    picture: user.picture || ""
+    name: user.name || user.email.split("@")[0],
+    email: user.email.trim(),
+    verified: true
   });
-  localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(filtered.slice(0, 6)));
+  localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(filtered.slice(0, 8)));
 }
 
 function setSignedInUser(user) {
-  if (user) {
+  if (user && user.email) {
     sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(user));
     rememberAccount(user);
   } else {
@@ -113,12 +105,183 @@ function setSignedInUser(user) {
   renderAuthUI();
 }
 
+function setVerifyFeedback(message, isError = false) {
+  const el = $("verifyFeedback");
+  if (!el) return;
+  el.textContent = message;
+  el.style.color = isError ? "#ff6961" : "#34d399";
+}
+
+function ensureAccountPopupForm() {
+  const popupCard = document.querySelector(".bottom-mini-popup");
+  if (!popupCard || $("emailVerifyBox")) return;
+
+  const gsiSlot = $("googleSignInBtn");
+  if (gsiSlot) gsiSlot.innerHTML = "";
+
+  const box = document.createElement("div");
+  box.id = "emailVerifyBox";
+  box.style.display = "flex";
+  box.style.flexDirection = "column";
+  box.style.gap = "8px";
+  box.style.marginTop = "4px";
+
+  const nameInput = document.createElement("input");
+  nameInput.id = "verifyAccountName";
+  nameInput.type = "text";
+  nameInput.placeholder = "Your name (optional)";
+
+  const emailRow = document.createElement("div");
+  emailRow.style.display = "flex";
+  emailRow.style.gap = "6px";
+
+  const emailInput = document.createElement("input");
+  emailInput.id = "verifyEmailInput";
+  emailInput.type = "email";
+  emailInput.placeholder = "Enter your email...";
+
+  const sendCodeBtn = document.createElement("button");
+  sendCodeBtn.id = "sendVerifyCodeBtn";
+  sendCodeBtn.type = "button";
+  sendCodeBtn.className = "primary-btn";
+  sendCodeBtn.style.minHeight = "38px";
+  sendCodeBtn.textContent = "Send code";
+
+  emailRow.append(emailInput, sendCodeBtn);
+
+  const codeRow = document.createElement("div");
+  codeRow.id = "verifyCodeRow";
+  codeRow.style.display = "none";
+  codeRow.style.gap = "6px";
+
+  const codeInput = document.createElement("input");
+  codeInput.id = "verifyCodeInput";
+  codeInput.type = "text";
+  codeInput.inputMode = "numeric";
+  codeInput.placeholder = "Enter 6-digit code";
+
+  const confirmCodeBtn = document.createElement("button");
+  confirmCodeBtn.id = "confirmVerifyCodeBtn";
+  confirmCodeBtn.type = "button";
+  confirmCodeBtn.className = "primary-btn";
+  confirmCodeBtn.style.minHeight = "38px";
+  confirmCodeBtn.textContent = "Verify";
+
+  codeRow.append(codeInput, confirmCodeBtn);
+
+  const feedback = document.createElement("small");
+  feedback.id = "verifyFeedback";
+  feedback.className = "status-text";
+  feedback.style.color = "#94a3b8";
+
+  box.append(nameInput, emailRow, codeRow, feedback);
+
+  if (gsiSlot) {
+    popupCard.insertBefore(box, gsiSlot);
+  } else {
+    popupCard.append(box);
+  }
+
+  sendCodeBtn.addEventListener("click", async () => {
+    const email = emailInput.value.trim();
+    if (!email || !email.includes("@")) {
+      setVerifyFeedback("Enter a valid email address first.", true);
+      emailInput.focus();
+      return;
+    }
+
+    if (!VERIFY_API_URL) {
+      setVerifyFeedback(
+        "Email sending requires a backend endpoint (VERIFY_API_URL). Static GitHub Pages cannot send emails on its own.",
+        true
+      );
+      return;
+    }
+
+    sendCodeBtn.disabled = true;
+    sendCodeBtn.textContent = "Sending...";
+    setVerifyFeedback("Sending verification code...");
+
+    try {
+      const res = await fetch(`${VERIFY_API_URL.replace(/\/+$/, "")}/send-code`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || `Could not send code (${res.status}).`);
+      }
+      pendingVerificationEmail = email;
+      codeRow.style.display = "flex";
+      codeInput.focus();
+      setVerifyFeedback(`Code sent to ${email}. Check your inbox or spam folder.`);
+    } catch (err) {
+      setVerifyFeedback(err.message || "Failed to send verification code.", true);
+    } finally {
+      sendCodeBtn.disabled = false;
+      sendCodeBtn.textContent = "Send code";
+    }
+  });
+
+  confirmCodeBtn.addEventListener("click", async () => {
+    const code = codeInput.value.trim();
+    const email = (pendingVerificationEmail || emailInput.value || "").trim();
+    const displayName = (nameInput.value || "").trim() || email.split("@")[0];
+
+    if (!email || !code) {
+      setVerifyFeedback("Enter both your email and the verification code.", true);
+      return;
+    }
+
+    if (!VERIFY_API_URL) {
+      setVerifyFeedback(
+        "Verification requires a backend endpoint (VERIFY_API_URL) so codes stay secret.",
+        true
+      );
+      return;
+    }
+
+    confirmCodeBtn.disabled = true;
+    confirmCodeBtn.textContent = "Checking...";
+
+    try {
+      const res = await fetch(`${VERIFY_API_URL.replace(/\/+$/, "")}/verify-code`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.verified === false) {
+        throw new Error(data?.error || "Invalid or expired verification code.");
+      }
+
+      setSignedInUser({
+        name: data?.name || displayName,
+        email,
+        verified: true
+      });
+      pendingVerificationEmail = "";
+      emailInput.value = "";
+      codeInput.value = "";
+      codeRow.style.display = "none";
+      setVerifyFeedback("");
+      closeAccountPopup();
+    } catch (err) {
+      setVerifyFeedback(err.message || "Verification failed.", true);
+    } finally {
+      confirmCodeBtn.disabled = false;
+      confirmCodeBtn.textContent = "Verify";
+    }
+  });
+}
+
 function openAccountPopup() {
   const popup = $("accountPopup");
   if (!popup) return;
+  ensureAccountPopupForm();
   renderAccountPopupList();
   popup.hidden = false;
-  initGoogleSignIn();
 }
 
 function closeAccountPopup() {
@@ -138,7 +301,7 @@ function renderAccountPopupList() {
     const note = document.createElement("small");
     note.className = "status-text";
     note.style.color = "#94a3b8";
-    note.textContent = "No previously used Google accounts on this device yet.";
+    note.textContent = "No verified accounts saved on this device yet.";
     listEl.append(note);
     return;
   }
@@ -146,8 +309,9 @@ function renderAccountPopupList() {
   for (const acc of accounts) {
     const isCurrent =
       currentUser &&
-      ((currentUser.email && acc.email && currentUser.email === acc.email) ||
-        (!currentUser.email && currentUser.name === acc.name));
+      currentUser.email &&
+      acc.email &&
+      currentUser.email.toLowerCase() === acc.email.toLowerCase();
 
     const btn = document.createElement("button");
     btn.type = "button";
@@ -155,11 +319,11 @@ function renderAccountPopupList() {
 
     const title = document.createElement("span");
     title.className = "account-choice-name";
-    title.textContent = acc.name || acc.email || "Google Account";
+    title.textContent = acc.name || acc.email;
 
     const sub = document.createElement("span");
     sub.className = "account-choice-email";
-    sub.textContent = isCurrent ? `${acc.email || "Active"} · Active` : (acc.email || "Saved account");
+    sub.textContent = isCurrent ? `${acc.email} · Active` : acc.email;
 
     btn.append(title, sub);
     btn.addEventListener("click", () => {
@@ -178,7 +342,7 @@ function renderAuthUI() {
 
   if (statusEl) {
     statusEl.textContent = user
-      ? `Signed in: ${user.name || user.email || "Google Account"}`
+      ? `Signed in: ${user.name || user.email} (${user.email})`
       : "Not signed in";
     statusEl.style.color = user ? "#34d399" : "#94a3b8";
   }
@@ -192,48 +356,6 @@ function renderAuthUI() {
   }
 
   renderAccountPopupList();
-}
-
-function handleGoogleCredentialResponse(response) {
-  const payload = decodeJwtPayload(response?.credential || "");
-  if (!payload) return;
-
-  setSignedInUser({
-    name: payload.name || "",
-    email: payload.email || "",
-    picture: payload.picture || ""
-  });
-  closeAccountPopup();
-}
-
-function initGoogleSignIn() {
-  renderAuthUI();
-
-  const btnContainer = $("googleSignInBtn");
-  if (!btnContainer) return;
-
-  if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.startsWith("YOUR_")) {
-    btnContainer.innerHTML =
-      '<small class="status-text" style="color:#94a3b8;">Set GOOGLE_CLIENT_ID in app.js for live Google login.</small>';
-    return;
-  }
-
-  if (!window.google?.accounts?.id) {
-    setTimeout(initGoogleSignIn, 300);
-    return;
-  }
-
-  window.google.accounts.id.initialize({
-    client_id: GOOGLE_CLIENT_ID,
-    callback: handleGoogleCredentialResponse
-  });
-
-  btnContainer.innerHTML = "";
-  window.google.accounts.id.renderButton(btnContainer, {
-    theme: "outline",
-    size: "medium",
-    text: "signin_with"
-  });
 }
 
 function loadSavedChats() {
@@ -619,11 +741,7 @@ if ($("accountPopup")) {
 
 if ($("googleSignOut")) {
   $("googleSignOut").addEventListener("click", () => {
-    if (window.google?.accounts?.id) {
-      window.google.accounts.id.disableAutoSelect();
-    }
     setSignedInUser(null);
-    initGoogleSignIn();
   });
 }
 
@@ -1047,4 +1165,4 @@ if (activeChatId) {
 } else {
   renderSavedChatsList();
 }
-initGoogleSignIn();
+renderAuthUI();
