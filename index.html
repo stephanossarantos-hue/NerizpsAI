@@ -32,7 +32,7 @@
       <div id="messages" class="messages">
         <div class="welcome">
           <h2>What do you want to build today?</h2>
-          <p>Your intelligent coding assistant. Build something original.</p>
+          <p>Choose your AI provider, model, mode, and target device in settings, then describe your idea.</p>
         </div>
       </div>
     </main>
@@ -107,9 +107,21 @@
 
       <div class="drawer-content">
 
+        <!-- AI Provider -->
+        <div class="setting-group">
+          <label for="provider">AI Provider</label>
+
+          <select id="provider" name="provider">
+            <option value="gemini" selected>Gemini</option>
+            <option value="groq">Groq</option>
+            <option value="grok">Grok (xAI)</option>
+            <option value="openai">OpenAI</option>
+          </select>
+        </div>
+
         <!-- API Key -->
         <div class="setting-group">
-          <label for="apiKey">Your Gemini API key</label>
+          <label for="apiKey">Enter your API key</label>
 
           <div class="key-row">
             <input
@@ -138,31 +150,47 @@
           </small>
         </div>
 
-        <!-- Gemini Model -->
+        <!-- AI Model -->
         <div class="setting-group">
           <label for="model">AI Model</label>
 
           <select id="model" name="model">
-            <option value="gemini-3.8-flash" selected>
-              Gemini 3.8 Flash
-            </option>
+            <optgroup label="Gemini">
+              <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash</option>
+              <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+              <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+            </optgroup>
+            <optgroup label="Groq">
+              <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile</option>
+              <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant</option>
+              <option value="openai/gpt-oss-120b">GPT OSS 120B</option>
+            </optgroup>
+            <optgroup label="Grok (xAI)">
+              <option value="grok-3-mini">Grok 3 Mini</option>
+              <option value="grok-3">Grok 3</option>
+            </optgroup>
+            <optgroup label="OpenAI">
+              <option value="gpt-4o-mini">GPT-4o mini</option>
+              <option value="gpt-4.1-mini">GPT-4.1 mini</option>
+              <option value="gpt-4o">GPT-4o</option>
+            </optgroup>
           </select>
 
-          <small class="status-text">
-            Powered by Google Gemini 3.8 Flash
+          <small id="modelHint" class="status-text">
+            Select a provider and model to match your API key
           </small>
         </div>
 
-        <!-- Language and Target -->
+        <!-- Language / Mode and Target -->
         <div class="setting-row">
 
           <div class="setting-group">
-            <label for="language">Code language</label>
+            <label for="language">Mode / Language</label>
 
             <select id="language">
-              <option value="auto">Auto-detect</option>
-              <option value="roblox">Roblox Luau</option>
-              <option value="html">HTML / CSS / JS</option>
+              <option value="Original" selected>Original</option>
+              <option value="Roblox Luau">Roblox Luau</option>
+              <option value="HTML / CSS / JS">HTML / CSS / JS</option>
             </select>
           </div>
 
@@ -170,8 +198,9 @@
             <label for="device">Target</label>
 
             <select id="device">
-              <option value="pc">Laptop / PC</option>
-              <option value="mobile">Mobile</option>
+              <option value="Mobile / Laptop / PC" selected>Mobile / Laptop / PC</option>
+              <option value="Laptop / PC">Laptop / PC</option>
+              <option value="Mobile">Mobile</option>
             </select>
           </div>
 
@@ -216,42 +245,41 @@
 
   <!-- Navigation JavaScript -->
   <script>
-    const navTabs = document.querySelectorAll(".nav-tab");
-    const settingsDrawer = document.getElementById("settings-drawer");
-    const closeDrawerBtn = document.getElementById("close-drawer");
+    (function () {
+      const navTabs = document.querySelectorAll(".nav-tab");
+      const settingsDrawer = document.getElementById("settings-drawer");
+      const closeDrawerBtn = document.getElementById("close-drawer");
 
-    navTabs.forEach(tab => {
-      tab.addEventListener("click", () => {
+      function setActiveTab(target) {
+        navTabs.forEach(item => {
+          item.classList.toggle("active", item.dataset.target === target);
+        });
+      }
 
-        navTabs.forEach(item => item.classList.remove("active"));
-        tab.classList.add("active");
+      navTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.target;
+          setActiveTab(target);
 
-        if (tab.dataset.target === "settings-drawer") {
-          settingsDrawer.classList.remove("hidden");
-        } else {
-          settingsDrawer.classList.add("hidden");
-        }
-
+          if (settingsDrawer) {
+            if (target === "settings-drawer") {
+              settingsDrawer.classList.remove("hidden");
+            } else {
+              settingsDrawer.classList.add("hidden");
+            }
+          }
+        });
       });
-    });
 
-    closeDrawerBtn.addEventListener("click", () => {
-
-      settingsDrawer.classList.add("hidden");
-
-      navTabs.forEach(item => item.classList.remove("active"));
-
-      document
-        .querySelector('[data-target="chat"]')
-        .classList.add("active");
-
-    });
-
-    // Always use Gemini 3.8 Flash
-    const modelSelector = document.getElementById("model");
-
-    modelSelector.value = "gemini-3.8-flash";
-
+      if (closeDrawerBtn) {
+        closeDrawerBtn.addEventListener("click", () => {
+          if (settingsDrawer) {
+            settingsDrawer.classList.add("hidden");
+          }
+          setActiveTab("chat");
+        });
+      }
+    })();
   </script>
 
 </body>
