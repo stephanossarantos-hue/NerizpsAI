@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0b0b0f" />
   <title>NerizpsAI</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 
 <body>
@@ -106,6 +107,34 @@
       </div>
 
       <div class="drawer-content">
+
+        <!-- Google Account -->
+        <div class="setting-group">
+          <label>Google Account</label>
+          <div class="auth-row">
+            <div id="googleSignInBtn"></div>
+            <button
+              id="googleSignOut"
+              class="secondary-btn"
+              type="button"
+              hidden
+            >Sign out</button>
+          </div>
+          <small id="authStatus" class="status-text">Not signed in</small>
+        </div>
+
+        <!-- Saved Chats -->
+        <div class="setting-group">
+          <div class="saved-chats-header">
+            <label>Saved Chats</label>
+            <button
+              id="saveChatBtn"
+              class="secondary-btn"
+              type="button"
+            >Save current</button>
+          </div>
+          <div id="savedChatsList" class="saved-chats-list"></div>
+        </div>
 
         <!-- AI Provider -->
         <div class="setting-group">
