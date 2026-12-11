@@ -14,9 +14,20 @@
 
     <!-- Header -->
     <header class="top-header">
-      <div class="brand">
-        <span class="badge">(C)AI</span>
-        <h1>NerizpsAI</h1>
+      <div class="header-left">
+        <button
+          id="savedChatsToggle"
+          class="icon-btn chats-menu-btn"
+          type="button"
+          title="Saved Chats"
+          aria-label="Saved Chats"
+          aria-expanded="false"
+        >☰</button>
+
+        <div class="brand">
+          <span class="badge">(C)AI</span>
+          <h1>NerizpsAI</h1>
+        </div>
       </div>
 
       <button
@@ -26,6 +37,19 @@
         title="New Chat"
         aria-label="New Chat"
       >+</button>
+
+      <!-- Top-left Saved Chats Dropdown -->
+      <div id="savedChatsMenu" class="saved-chats-menu" hidden>
+        <div class="saved-chats-menu-header">
+          <span>Saved Chats</span>
+          <button
+            id="saveChatBtn"
+            class="secondary-btn"
+            type="button"
+          >Save current</button>
+        </div>
+        <div id="savedChatsList" class="saved-chats-list"></div>
+      </div>
     </header>
 
     <!-- Chat -->
@@ -112,7 +136,11 @@
         <div class="setting-group">
           <label>Google Account</label>
           <div class="auth-row">
-            <div id="googleSignInBtn"></div>
+            <button
+              id="openAccountPopupBtn"
+              class="secondary-btn"
+              type="button"
+            >Choose account</button>
             <button
               id="googleSignOut"
               class="secondary-btn"
@@ -121,19 +149,6 @@
             >Sign out</button>
           </div>
           <small id="authStatus" class="status-text">Not signed in</small>
-        </div>
-
-        <!-- Saved Chats -->
-        <div class="setting-group">
-          <div class="saved-chats-header">
-            <label>Saved Chats</label>
-            <button
-              id="saveChatBtn"
-              class="secondary-btn"
-              type="button"
-            >Save current</button>
-          </div>
-          <div id="savedChatsList" class="saved-chats-list"></div>
         </div>
 
         <!-- AI Provider -->
@@ -234,6 +249,23 @@
           </div>
 
         </div>
+      </div>
+    </div>
+
+    <!-- Bottom Mini Pop-up for Choosing an Account -->
+    <div id="accountPopup" class="bottom-popup-backdrop" hidden>
+      <div class="bottom-mini-popup" role="dialog" aria-modal="true" aria-labelledby="accountPopupTitle">
+        <div class="bottom-mini-popup-header">
+          <h3 id="accountPopupTitle">Choose an account</h3>
+          <button
+            id="closeAccountPopup"
+            class="close-btn"
+            type="button"
+            aria-label="Close account picker"
+          >&times;</button>
+        </div>
+        <div id="accountPickerList" class="account-picker-list"></div>
+        <div id="googleSignInBtn" class="google-gsi-slot"></div>
       </div>
     </div>
 
