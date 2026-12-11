@@ -2,6 +2,12 @@ const $ = id => document.getElementById(id);
 
 const KEY_PREFIX = "nerizps_api_key_";
 const LEGACY_GEMINI_KEY = "nerizps_gemini_key";
+const CHATS_STORAGE_KEY = "nerizps_saved_chats_v1";
+const ACTIVE_CHAT_KEY = "nerizps_active_chat_id_v1";
+const GOOGLE_USER_KEY = "nerizps_google_user_v1";
+
+// Replace with your own Web Client ID from Google Cloud Console when ready.
+const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
 
 const PROVIDERS = {
   gemini: {
@@ -44,11 +50,284 @@ const PROVIDERS = {
   }
 };
 
+let savedChats = [];
+let activeChatId = null;
 let history = [];
 let busy = false;
 
 const sleep = ms =>
   new Promise(resolve => setTimeout(resolve, ms));
+
+function decodeJwtPayload(token) {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const json = atob(padded);
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function getSignedInUser() {
+  try {
+    return JSON.parse(sessionStorage.getItem(GOOGLE_USER_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+function setSignedInUser(user) {
+  if (user) {
+    sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(user));
+  } else {
+    sessionStorage.removeItem(GOOGLE_USER_KEY);
+  }
+  renderAuthUI();
+}
+
+function renderAuthUI() {
+  const statusEl = $("authStatus");
+  const signOutBtn = $("googleSignOut");
+  const btnContainer = $("googleSignInBtn");
+  const user = getSignedInUser();
+
+  if (statusEl) {
+    statusEl.textContent = user
+      ? `Signed in as ${user.name || user.email || "Google User"}`
+      : "Not signed in";
+    statusEl.style.color = user ? "#34d399" : "#94a3b8";
+  }
+
+  if (signOutBtn) {
+    signOutBtn.hidden = !user;
+  }
+
+  if (btnContainer) {
+    btnContainer.style.display = user ? "none" : "block";
+  }
+}
+
+function handleGoogleCredentialResponse(response) {
+  const payload = decodeJwtPayload(response?.credential || "");
+  if (!payload) return;
+
+  setSignedInUser({
+    name: payload.name || "",
+    email: payload.email || "",
+    picture: payload.picture || ""
+  });
+}
+
+function initGoogleSignIn() {
+  renderAuthUI();
+
+  const btnContainer = $("googleSignInBtn");
+  if (!btnContainer) return;
+
+  if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.startsWith("YOUR_")) {
+    btnContainer.innerHTML =
+      '<small class="status-text" style="color:#94a3b8;">Add your Google OAuth Client ID in app.js to enable Sign in with Google.</small>';
+    return;
+  }
+
+  if (!window.google?.accounts?.id) {
+    setTimeout(initGoogleSignIn, 300);
+    return;
+  }
+
+  window.google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    callback: handleGoogleCredentialResponse
+  });
+
+  btnContainer.innerHTML = "";
+  window.google.accounts.id.renderButton(btnContainer, {
+    theme: "outline",
+    size: "medium",
+    text: "signin_with"
+  });
+}
+
+function loadSavedChats() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CHATS_STORAGE_KEY) || "[]");
+    savedChats = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    savedChats = [];
+  }
+
+  const storedActive = localStorage.getItem(ACTIVE_CHAT_KEY);
+  if (storedActive && savedChats.some(c => c.id === storedActive)) {
+    activeChatId = storedActive;
+  } else if (savedChats.length > 0) {
+    activeChatId = savedChats[0].id;
+  } else {
+    activeChatId = null;
+  }
+}
+
+function persistSavedChats() {
+  localStorage.setItem(CHATS_STORAGE_KEY, JSON.stringify(savedChats));
+  if (activeChatId) {
+    localStorage.setItem(ACTIVE_CHAT_KEY, activeChatId);
+  } else {
+    localStorage.removeItem(ACTIVE_CHAT_KEY);
+  }
+}
+
+function buildWelcomeHTML() {
+  return (
+    '<div class="welcome">' +
+      '<h2>What do you want to build today?</h2>' +
+      '<p>Choose your AI provider, model, mode, and target device in settings, then describe your idea.</p>' +
+    '</div>'
+  );
+}
+
+function renderMessagesList(messagesList) {
+  const box = $("messages");
+  if (!box) return;
+
+  if (!messagesList || messagesList.length === 0) {
+    box.innerHTML = buildWelcomeHTML();
+    return;
+  }
+
+  box.innerHTML = "";
+  for (const msg of messagesList) {
+    const item = document.createElement("div");
+    item.className = `message ${msg.role}${msg.isError ? " error" : ""}`;
+
+    const label = document.createElement("div");
+    label.className = "role";
+    label.textContent = msg.role === "user" ? "You" : "NerizpsAI";
+
+    const body = document.createElement("div");
+    body.textContent = msg.text;
+
+    item.append(label, body);
+    box.append(item);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderSavedChatsList() {
+  const listEl = $("savedChatsList");
+  if (!listEl) return;
+
+  listEl.innerHTML = "";
+  if (savedChats.length === 0) {
+    const empty = document.createElement("small");
+    empty.className = "status-text";
+    empty.style.color = "#94a3b8";
+    empty.textContent = "No saved chats yet.";
+    listEl.append(empty);
+    return;
+  }
+
+  for (const chat of savedChats) {
+    const row = document.createElement("div");
+    row.className = `saved-chat-item${chat.id === activeChatId ? " active" : ""}`;
+
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = "saved-chat-open";
+    openBtn.textContent = chat.title || "Untitled chat";
+    openBtn.addEventListener("click", () => {
+      if (busy) return;
+      loadChatById(chat.id);
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "saved-chat-delete";
+    delBtn.setAttribute("aria-label", `Delete ${chat.title || "chat"}`);
+    delBtn.textContent = "×";
+    delBtn.addEventListener("click", event => {
+      event.stopPropagation();
+      if (busy) return;
+      deleteChatById(chat.id);
+    });
+
+    row.append(openBtn, delBtn);
+    listEl.append(row);
+  }
+}
+
+function ensureActiveChat(firstPrompt = "") {
+  if (activeChatId) {
+    const existing = savedChats.find(c => c.id === activeChatId);
+    if (existing) return existing;
+  }
+
+  const title = (firstPrompt || "New Chat").slice(0, 42);
+  const newChat = {
+    id: `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    title,
+    updatedAt: Date.now(),
+    messages: [],
+    history: []
+  };
+
+  savedChats.unshift(newChat);
+  activeChatId = newChat.id;
+  persistSavedChats();
+  renderSavedChatsList();
+  return newChat;
+}
+
+function saveCurrentChat(firstPrompt = "") {
+  const chat = ensureActiveChat(firstPrompt);
+  const box = $("messages");
+  const renderedMessages = [];
+
+  if (box) {
+    box.querySelectorAll(".message").forEach(el => {
+      const role = el.classList.contains("user") ? "user" : "assistant";
+      const isError = el.classList.contains("error");
+      const text = el.querySelector("div:nth-child(2)")?.textContent || "";
+      if (text && text !== "Thinking...") {
+        renderedMessages.push({ role, text, isError });
+      }
+    });
+  }
+
+  chat.messages = renderedMessages;
+  chat.history = history.slice(-24);
+  chat.updatedAt = Date.now();
+  if ((!chat.title || chat.title === "New Chat") && firstPrompt) {
+    chat.title = firstPrompt.slice(0, 42);
+  }
+
+  savedChats.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  persistSavedChats();
+  renderSavedChatsList();
+}
+
+function loadChatById(id) {
+  const chat = savedChats.find(c => c.id === id);
+  if (!chat) return;
+  activeChatId = chat.id;
+  history = Array.isArray(chat.history) ? chat.history.slice(-24) : [];
+  persistSavedChats();
+  renderMessagesList(chat.messages || []);
+  renderSavedChatsList();
+}
+
+function deleteChatById(id) {
+  savedChats = savedChats.filter(c => c.id !== id);
+  if (activeChatId === id) {
+    activeChatId = savedChats[0]?.id || null;
+    const nextChat = savedChats.find(c => c.id === activeChatId);
+    history = nextChat?.history ? nextChat.history.slice(-24) : [];
+    renderMessagesList(nextChat?.messages || []);
+  }
+  persistSavedChats();
+  renderSavedChatsList();
+}
 
 function detectProviderFromModel(rawModel) {
   const m = String(rawModel || "").trim().toLowerCase();
@@ -128,7 +407,6 @@ function syncApiKeyInput() {
   updateKeyStatus();
 }
 
-// Restore saved key for current provider in this browser session.
 syncApiKeyInput();
 
 if ($("provider")) {
@@ -145,7 +423,6 @@ if ($("provider")) {
   });
 }
 
-// Save API key.
 if ($("saveKey")) {
   $("saveKey").addEventListener("click", () => {
     const apiKeyEl = $("apiKey");
@@ -180,7 +457,6 @@ function closeKeyConfirm() {
   if (toggleBtn) toggleBtn.focus();
 }
 
-// Show API key confirmation.
 if ($("toggleKey")) {
   $("toggleKey").addEventListener("click", () => {
     const apiKeyEl = $("apiKey");
@@ -229,7 +505,22 @@ document.addEventListener("keydown", event => {
   }
 });
 
-// Convert display labels or shorthand into valid model IDs.
+if ($("googleSignOut")) {
+  $("googleSignOut").addEventListener("click", () => {
+    if (window.google?.accounts?.id) {
+      window.google.accounts.id.disableAutoSelect();
+    }
+    setSignedInUser(null);
+    initGoogleSignIn();
+  });
+}
+
+if ($("saveChatBtn")) {
+  $("saveChatBtn").addEventListener("click", () => {
+    saveCurrentChat();
+  });
+}
+
 function normalizeModelId(rawModel, providerId = getProviderId()) {
   const trimmed = (rawModel || "").trim();
   const config = PROVIDERS[providerId] || PROVIDERS.gemini;
@@ -262,7 +553,6 @@ function normalizeModelId(rawModel, providerId = getProviderId()) {
   return trimmed;
 }
 
-// Add chat messages safely.
 function addMessage(role, text, isError = false) {
   const box = $("messages");
   if (!box) return null;
@@ -311,7 +601,6 @@ function buildSystemInstruction(language, device) {
   );
 }
 
-// API request with automatic retries for transient server errors.
 async function requestApi(url, fetchOptions, providerLabel) {
   const maxAttempts = 4;
 
@@ -320,7 +609,7 @@ async function requestApi(url, fetchOptions, providerLabel) {
 
     try {
       response = await fetch(url, fetchOptions);
-    } catch (error) {
+    } catch {
       if (attempt === maxAttempts) {
         throw new Error(
           `Network or CORS error reaching ${providerLabel}. Check your connection or endpoint access.`
@@ -479,7 +768,6 @@ async function sendOpenAICompatible({ providerId, key, model, systemInstruction,
   return answer;
 }
 
-// Send chat message.
 async function sendMessage(event) {
   if (event) event.preventDefault();
   if (busy) return;
@@ -512,6 +800,7 @@ async function sendMessage(event) {
     promptEl.value = "";
   }
 
+  ensureActiveChat(prompt);
   addMessage("user", prompt);
 
   const language = $("language")?.value || "Original";
@@ -549,6 +838,8 @@ async function sendMessage(event) {
     if (history.length > 24) {
       history = history.slice(-24);
     }
+
+    saveCurrentChat(prompt);
   } catch (error) {
     pending?.remove();
     addMessage(
@@ -556,6 +847,7 @@ async function sendMessage(event) {
       `Could not get a ${providerLabel} response: ${error.message}`,
       true
     );
+    saveCurrentChat(prompt);
   } finally {
     busy = false;
     if (sendBtn) {
@@ -566,7 +858,6 @@ async function sendMessage(event) {
   }
 }
 
-// Chat form submit & Enter-to-send shortcut.
 if ($("chatForm")) {
   $("chatForm").addEventListener("submit", sendMessage);
 }
@@ -580,21 +871,23 @@ if ($("prompt")) {
   });
 }
 
-// New chat.
 if ($("clearChat")) {
   $("clearChat").addEventListener("click", () => {
     if (busy) return;
 
     history = [];
-
-    const messagesEl = $("messages");
-    if (messagesEl) {
-      messagesEl.innerHTML =
-        '<div class="welcome">' +
-          '<div class="welcome-icon">✦</div>' +
-          '<h2>What do you want to build today?</h2>' +
-          '<p>Select your provider, model, mode, and target device above, then describe your idea.</p>' +
-        '</div>';
-    }
+    activeChatId = null;
+    persistSavedChats();
+    renderMessagesList([]);
+    renderSavedChatsList();
   });
 }
+
+// Initial boot for saved chats & Google Sign-In UI.
+loadSavedChats();
+if (activeChatId) {
+  loadChatById(activeChatId);
+} else {
+  renderSavedChatsList();
+}
+initGoogleSignIn();
