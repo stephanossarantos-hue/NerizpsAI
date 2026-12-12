@@ -975,5 +975,32 @@
     })();
   </script>
 
+  <!-- Firebase SDK & Configuration -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-analytics.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD5cJo1jPfu-8XGK1kDKpA5m-xW8H3w5i",
+      authDomain: "nerizpsai-3f496.firebaseapp.com",
+      projectId: "nerizpsai-3f496",
+      storageBucket: "nerizpsai-3f496.firebasestorage.app",
+      messagingSenderId: "913018992287",
+      appId: "1:913018992287:web:ed88113ddd10107812d4aa",
+      measurementId: "G-08ZM7RER21"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+
+    window.nerizpsFirebase = { app, analytics, auth };
+
+    onAuthStateChanged(auth, user => {
+      window.nerizpsFirebaseUser = user || null;
+    });
+  </script>
+
 </body>
 </html>
