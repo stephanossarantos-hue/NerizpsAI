@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b0b0f" />
+  <meta name="theme-color" content="#050508" />
   <title>NerizpsAI</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -157,7 +157,7 @@
           </div>
         </div>
 
-        <!-- Custom Styled Gallery Picker (Replaces ugly gray file input) -->
+        <!-- Custom Styled Gallery Picker -->
         <div class="setting-group">
           <label>Profile Picture</label>
           <input
@@ -432,20 +432,27 @@
   <!-- Main JavaScript -->
   <script src="app.js"></script>
 
-  <!-- Navigation JavaScript -->
+  <!-- Navigation & Swipe-Back JavaScript -->
   <script>
     (function () {
       const navTabs = document.querySelectorAll(".nav-tab");
-      const drawers = [
-        document.getElementById("settings-drawer"),
-        document.getElementById("profile-drawer")
-      ].filter(Boolean);
+      const settingsDrawer = document.getElementById("settings-drawer");
+      const profileDrawer = document.getElementById("profile-drawer");
+      const drawers = [settingsDrawer, profileDrawer].filter(Boolean);
 
-      function openDrawer(target) {
+      function setActiveTab(target) {
         navTabs.forEach(item => {
           item.classList.toggle("active", item.dataset.target === target);
         });
+      }
 
+      function closeAllDrawers() {
+        drawers.forEach(drawer => drawer.classList.add("hidden"));
+        setActiveTab("chat");
+      }
+
+      function openDrawer(target) {
+        setActiveTab(target);
         drawers.forEach(drawer => {
           if (drawer.id === target) {
             drawer.classList.remove("hidden");
@@ -458,10 +465,13 @@
       navTabs.forEach(tab => {
         tab.addEventListener("click", () => {
           const target = tab.dataset.target;
+          if (target === "chat") {
+            closeAllDrawers();
+            return;
+          }
           const targetEl = document.getElementById(target);
-          // Tapping an already open drawer toggles back to chat
           if (targetEl && !targetEl.classList.contains("hidden")) {
-            openDrawer("chat");
+            closeAllDrawers();
           } else {
             openDrawer(target);
           }
@@ -470,22 +480,144 @@
 
       const closeSettings = document.getElementById("close-drawer");
       if (closeSettings) {
-        closeSettings.addEventListener("click", () => openDrawer("chat"));
+        closeSettings.addEventListener("click", closeAllDrawers);
       }
 
       const closeProfile = document.getElementById("close-profile-drawer");
       if (closeProfile) {
-        closeProfile.addEventListener("click", () => openDrawer("chat"));
+        closeProfile.addEventListener("click", closeAllDrawers);
+      }
+
+      function hasOpenOverlay() {
+        const keyModal = document.getElementById("keyConfirm");
+        const accPopup = document.getElementById("accountPopup");
+        const chatsMenu = document.getElementById("savedChatsMenu");
+        const drawerOpen = drawers.some(d => !d.classList.contains("hidden"));
+
+        return Boolean(
+          drawerOpen ||
+          (keyModal && !keyModal.hidden) ||
+          (accPopup && !accPopup.hidden) ||
+          (chatsMenu && !chatsMenu.hidden)
+        );
+      }
+
+      function triggerBackAction() {
+        const keyModal = document.getElementById("keyConfirm");
+        if (keyModal && !keyModal.hidden) {
+          keyModal.hidden = true;
+          return true;
+        }
+
+        const accPopup = document.getElementById("accountPopup");
+        if (accPopup && !accPopup.hidden) {
+          accPopup.hidden = true;
+          return true;
+        }
+
+        const chatsMenu = document.getElementById("savedChatsMenu");
+        if (chatsMenu && !chatsMenu.hidden) {
+          chatsMenu.hidden = true;
+          const toggle = document.getElementById("savedChatsToggle");
+          if (toggle) toggle.setAttribute("aria-expanded", "false");
+          return true;
+        }
+
+        if (drawers.some(d => !d.classList.contains("hidden"))) {
+          closeAllDrawers();
+          return true;
+        }
+
+        return false;
       }
 
       document.addEventListener("keydown", event => {
         if (event.key === "Escape") {
-          const anyOpen = drawers.some(d => !d.classList.contains("hidden"));
-          if (anyOpen) {
-            openDrawer("chat");
-          }
+          triggerBackAction();
         }
       });
+
+      // iPhone / Samsung style edge-swipe back indicator
+      const swipeHint = document.createElement("div");
+      swipeHint.className = "edge-back-indicator";
+      swipeHint.setAttribute("aria-hidden", "true");
+      swipeHint.innerHTML = "<span>‹</span>";
+      document.body.appendChild(swipeHint);
+
+      const EDGE_ZONE = 32;
+      const SWIPE_THRESHOLD = 75;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let trackingBack = false;
+      let fromLeftEdge = false;
+
+      document.addEventListener("touchstart", event => {
+        if (!hasOpenOverlay() || event.touches.length !== 1) {
+          trackingBack = false;
+          return;
+        }
+
+        const touch = event.touches[0];
+        const width = window.innerWidth || document.documentElement.clientWidth;
+
+        if (touch.clientX <= EDGE_ZONE) {
+          trackingBack = true;
+          fromLeftEdge = true;
+        } else if (touch.clientX >= width - EDGE_ZONE) {
+          trackingBack = true;
+          fromLeftEdge = false;
+        } else {
+          trackingBack = false;
+          return;
+        }
+
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+      }, { passive: true });
+
+      document.addEventListener("touchmove", event => {
+        if (!trackingBack || event.touches.length !== 1) return;
+
+        const touch = event.touches[0];
+        const dx = fromLeftEdge
+          ? touch.clientX - touchStartX
+          : touchStartX - touch.clientX;
+        const dy = Math.abs(touch.clientY - touchStartY);
+
+        if (dy > 45 && dx < 25) {
+          trackingBack = false;
+          swipeHint.classList.remove("visible", "ready");
+          return;
+        }
+
+        if (dx > 12) {
+          const progress = Math.min(1, dx / SWIPE_THRESHOLD);
+          swipeHint.classList.add("visible");
+          swipeHint.classList.toggle("ready", dx >= SWIPE_THRESHOLD);
+          swipeHint.style.setProperty("--swipe-progress", String(progress));
+          swipeHint.style.left = fromLeftEdge ? "0px" : "auto";
+          swipeHint.style.right = fromLeftEdge ? "auto" : "0px";
+          swipeHint.style.transform = fromLeftEdge
+            ? `translateY(-50%) translateX(${Math.min(28, dx * 0.35)}px) scale(${0.85 + progress * 0.2})`
+            : `translateY(-50%) translateX(${-Math.min(28, dx * 0.35)}px) scale(${0.85 + progress * 0.2})`;
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchend", event => {
+        if (!trackingBack) return;
+
+        const touch = event.changedTouches?.[0];
+        const endX = touch ? touch.clientX : touchStartX;
+        const dx = fromLeftEdge ? endX - touchStartX : touchStartX - endX;
+
+        swipeHint.classList.remove("visible", "ready");
+        swipeHint.style.transform = "";
+        trackingBack = false;
+
+        if (dx >= SWIPE_THRESHOLD) {
+          triggerBackAction();
+        }
+      }, { passive: true });
     })();
   </script>
 
