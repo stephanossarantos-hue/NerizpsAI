@@ -6,14 +6,14 @@ const CHATS_STORAGE_KEY = "nerizps_saved_chats_v1";
 const ACTIVE_CHAT_KEY = "nerizps_active_chat_id_v1";
 const GOOGLE_USER_KEY = "nerizps_google_user_v1";
 const SAVED_ACCOUNTS_KEY = "nerizps_google_accounts_v1";
+const PROFILE_CUSTOM_KEY = "nerizps_profile_custom_v1";
+const LIVE_THEME_KEY = "nerizps_live_theme_v1";
 
 // Change this to whatever name you want for your assistant.
 const BOT_NAME = "NerizpsAI";
 const VERIFY_SENDER_EMAIL = "steveostefanos@gmail.com";
 
 // Point this to your Cloudflare Worker / backend that sends and verifies email codes.
-// POST ${VERIFY_API_URL}/send-code   -> { email, sender }
-// POST ${VERIFY_API_URL}/verify-code -> { email, code } -> { ok?: true, verified?: boolean, name? }
 const VERIFY_API_URL = "https://wild-forest-73d4.stephanossarantos.workers.dev";
 
 const CREATOR_ATTRIBUTION = "Nerizps from https://youtube.com/@Nerizps";
@@ -67,6 +67,64 @@ let pendingVerificationEmail = "";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+/* --- Live Theme Management --- */
+function applyLiveTheme(themeName) {
+  const validThemes = ["aurora", "sunset", "emerald", "ocean", "none"];
+  const chosen = validThemes.includes(themeName) ? themeName : "aurora";
+  document.body.setAttribute("data-live-theme", chosen);
+  localStorage.setItem(LIVE_THEME_KEY, chosen);
+
+  const selectEl = $("liveThemeSelect");
+  if (selectEl && selectEl.value !== chosen) {
+    selectEl.value = chosen;
+  }
+}
+
+function initLiveTheme() {
+  const savedTheme = localStorage.getItem(LIVE_THEME_KEY) || "aurora";
+  applyLiveTheme(savedTheme);
+
+  const selectEl = $("liveThemeSelect");
+  if (selectEl) {
+    selectEl.addEventListener("change", () => {
+      applyLiveTheme(selectEl.value);
+    });
+  }
+}
+
+/* --- Profile & Account State --- */
+function getCustomProfile() {
+  try {
+    return JSON.parse(localStorage.getItem(PROFILE_CUSTOM_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveCustomProfile(partial) {
+  const current = getCustomProfile();
+  const next = { ...current, ...partial };
+  localStorage.setItem(PROFILE_CUSTOM_KEY, JSON.stringify(next));
+  return next;
+}
+
+function getEffectiveProfile() {
+  const signedIn = getSignedInUser();
+  const custom = getCustomProfile();
+  const name =
+    (custom.name || "").trim() ||
+    (signedIn?.name || "").trim() ||
+    (signedIn?.email ? signedIn.email.split("@")[0] : "") ||
+    "Guest";
+
+  return {
+    name,
+    email: signedIn?.email || "",
+    avatarDataUrl: custom.avatarDataUrl || signedIn?.avatarDataUrl || "",
+    isSignedIn: Boolean(signedIn?.email)
+  };
+}
+
 function getSignedInUser() {
   try {
     return JSON.parse(sessionStorage.getItem(GOOGLE_USER_KEY) || "null");
@@ -106,19 +164,23 @@ function createProfileAvatar(user, size = 32) {
   const avatar = document.createElement("span");
   avatar.className = "profile-icon";
   avatar.setAttribute("aria-hidden", "true");
-  avatar.style.display = "inline-flex";
-  avatar.style.alignItems = "center";
-  avatar.style.justifyContent = "center";
   avatar.style.width = `${size}px`;
   avatar.style.height = `${size}px`;
   avatar.style.minWidth = `${size}px`;
-  avatar.style.borderRadius = "9999px";
   avatar.style.fontWeight = "700";
-  avatar.style.fontSize = `${Math.max(11, Math.round(size * 0.38))}px`;
+  avatar.style.fontSize = `${Math.max(10, Math.round(size * 0.38))}px`;
   avatar.style.lineHeight = "1";
   avatar.style.userSelect = "none";
 
-  if (!user) {
+  if (user?.avatarDataUrl) {
+    const img = document.createElement("img");
+    img.src = user.avatarDataUrl;
+    img.alt = user.name || "Profile picture";
+    avatar.append(img);
+    return avatar;
+  }
+
+  if (!user || (!user.email && (!user.name || user.name === "Guest"))) {
     avatar.style.background = "#334155";
     avatar.style.color = "#cbd5e1";
     avatar.textContent = "G";
@@ -132,23 +194,180 @@ function createProfileAvatar(user, size = 32) {
 }
 
 function renderProfileIcon() {
-  const user = getSignedInUser();
-  const target = $("profileIcon");
-  if (!target) return;
+  const profile = getEffectiveProfile();
+  const tooltip = profile.isSignedIn ? `${profile.name} (${profile.email})` : profile.name;
 
-  target.innerHTML = "";
-  target.append(createProfileAvatar(user, 34));
-  target.title = user ? `${user.name || user.email} (${user.email})` : "Guest";
+  // 1. Settings drawer small avatar
+  const settingsSlot = $("profileIcon");
+  if (settingsSlot) {
+    settingsSlot.innerHTML = "";
+    settingsSlot.append(createProfileAvatar(profile, 34));
+    settingsSlot.title = tooltip;
+  }
+
+  // 2. Center bottom-nav "Your Profile" tab mini avatar
+  const navSlot = $("navProfileIcon");
+  if (navSlot) {
+    navSlot.innerHTML = "";
+    navSlot.append(createProfileAvatar(profile, 20));
+  }
+
+  // 3. Profile drawer large preview avatar & fields
+  const largeSlot = $("profileLargeIcon");
+  if (largeSlot) {
+    largeSlot.innerHTML = "";
+    largeSlot.append(createProfileAvatar(profile, 58));
+  }
+
+  const nameTitle = $("profileDisplayNameTitle");
+  if (nameTitle) {
+    nameTitle.textContent = profile.name;
+  }
+
+  const emailSub = $("profileDisplayEmailSub");
+  if (emailSub) {
+    emailSub.textContent = profile.isSignedIn ? profile.email : "Local Guest Profile";
+  }
+
+  const nameInput = $("profileNameInput");
+  if (nameInput && document.activeElement !== nameInput) {
+    nameInput.value = profile.name === "Guest" ? "" : profile.name;
+  }
+
+  const removeBtn = $("removeProfilePhotoBtn");
+  if (removeBtn) {
+    removeBtn.hidden = !profile.avatarDataUrl;
+  }
+
+  const profileSignOutBtn = $("profileSignOutBtn");
+  if (profileSignOutBtn) {
+    profileSignOutBtn.hidden = !profile.isSignedIn;
+  }
+}
+
+/* Resize & crop gallery image to a crisp 200x200 JPEG so it fits cleanly in localStorage */
+function processGalleryImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image file."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image format."));
+      img.onload = () => {
+        const size = 200;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL("image/jpeg", 0.84));
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function initProfileControls() {
+  const photoInput = $("profilePhotoInput");
+  const removePhotoBtn = $("removeProfilePhotoBtn");
+  const saveProfileBtn = $("saveProfileBtn");
+  const nameInput = $("profileNameInput");
+  const feedbackEl = $("profileSaveFeedback");
+  const switchAccBtn = $("profileSwitchAccountBtn");
+  const signOutBtn = $("profileSignOutBtn");
+
+  function setProfileFeedback(msg, isError = false) {
+    if (!feedbackEl) return;
+    feedbackEl.textContent = msg;
+    feedbackEl.style.color = isError ? "#ff6961" : "#34d399";
+  }
+
+  if (photoInput) {
+    photoInput.addEventListener("change", async () => {
+      const file = photoInput.files?.[0];
+      if (!file) return;
+
+      try {
+        setProfileFeedback("Updating profile picture...");
+        const avatarDataUrl = await processGalleryImage(file);
+        saveCustomProfile({ avatarDataUrl });
+
+        const signedIn = getSignedInUser();
+        if (signedIn) {
+          const updatedUser = { ...signedIn, avatarDataUrl };
+          sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(updatedUser));
+          rememberAccount(updatedUser);
+        }
+
+        renderAuthUI();
+        setProfileFeedback("Profile picture updated!");
+      } catch (err) {
+        setProfileFeedback(err.message || "Failed to load image.", true);
+      } finally {
+        photoInput.value = "";
+      }
+    });
+  }
+
+  if (removePhotoBtn) {
+    removePhotoBtn.addEventListener("click", () => {
+      saveCustomProfile({ avatarDataUrl: "" });
+      const signedIn = getSignedInUser();
+      if (signedIn) {
+        const updatedUser = { ...signedIn, avatarDataUrl: "" };
+        sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(updatedUser));
+        rememberAccount(updatedUser);
+      }
+      renderAuthUI();
+      setProfileFeedback("Profile picture removed.");
+    });
+  }
+
+  if (saveProfileBtn) {
+    saveProfileBtn.addEventListener("click", () => {
+      const newName = (nameInput?.value || "").trim();
+      saveCustomProfile({ name: newName });
+
+      const signedIn = getSignedInUser();
+      if (signedIn && newName) {
+        const updatedUser = { ...signedIn, name: newName };
+        sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(updatedUser));
+        rememberAccount(updatedUser);
+      }
+
+      renderAuthUI();
+      setProfileFeedback(newName ? `Display name saved as "${newName}".` : "Display name reset.");
+    });
+  }
+
+  if (switchAccBtn) {
+    switchAccBtn.addEventListener("click", openAccountPopup);
+  }
+
+  if (signOutBtn) {
+    signOutBtn.addEventListener("click", () => {
+      setSignedInUser(null);
+      setProfileFeedback("Signed out of email account.");
+    });
+  }
 }
 
 function rememberAccount(user) {
   if (!user || !user.email) return;
   const list = getKnownAccounts();
   const key = user.email.trim().toLowerCase();
+  const existing = list.find(item => (item.email || "").trim().toLowerCase() === key);
   const filtered = list.filter(item => (item.email || "").trim().toLowerCase() !== key);
   filtered.unshift({
-    name: user.name || user.email.split("@")[0],
+    name: user.name || existing?.name || user.email.split("@")[0],
     email: user.email.trim(),
+    avatarDataUrl: user.avatarDataUrl !== undefined ? user.avatarDataUrl : (existing?.avatarDataUrl || ""),
     verified: true
   });
   localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(filtered.slice(0, 8)));
@@ -156,8 +375,14 @@ function rememberAccount(user) {
 
 function setSignedInUser(user) {
   if (user && user.email) {
-    sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(user));
-    rememberAccount(user);
+    const custom = getCustomProfile();
+    const mergedUser = {
+      ...user,
+      name: (custom.name || "").trim() || user.name || user.email.split("@")[0],
+      avatarDataUrl: custom.avatarDataUrl || user.avatarDataUrl || ""
+    };
+    sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(mergedUser));
+    rememberAccount(mergedUser);
   } else {
     sessionStorage.removeItem(GOOGLE_USER_KEY);
   }
@@ -280,7 +505,7 @@ function ensureAccountPopupForm() {
       pendingVerificationEmail = email;
       codeRow.style.display = "flex";
       codeInput.focus();
-      setVerifyFeedback(`Code sent to ${email} from ${VERIFY_SENDER_EMAIL}.`);
+      setVerifyFeedback(`Code sent to ${email}. Check your inbox or spam folder.`);
     } catch (err) {
       setVerifyFeedback(err.message || "Failed to send verification code.", true);
     } finally {
@@ -380,6 +605,7 @@ function renderAccountPopupList() {
     btn.type = "button";
     btn.className = `account-choice-btn${isCurrent ? " active" : ""}`;
     btn.style.display = "flex";
+    btn.style.flexDirection = "row";
     btn.style.alignItems = "center";
     btn.style.gap = "8px";
 
@@ -414,12 +640,13 @@ function renderAuthUI() {
   const openBtn = $("openAccountPopupBtn");
   const signOutBtn = $("googleSignOut");
   const user = getSignedInUser();
+  const effective = getEffectiveProfile();
 
   renderProfileIcon();
 
   if (statusEl) {
     statusEl.textContent = user
-      ? `Signed in: ${user.name || user.email} (${user.email})`
+      ? `Signed in: ${effective.name} (${user.email})`
       : "Not signed in";
     statusEl.style.color = user ? "#34d399" : "#94a3b8";
   }
@@ -433,6 +660,17 @@ function renderAuthUI() {
   }
 
   renderAccountPopupList();
+
+  // Refresh existing user message headers in chat so name & avatar update live
+  document.querySelectorAll(".message.user").forEach(msgEl => {
+    const header = msgEl.querySelector(".role");
+    if (!header) return;
+    header.innerHTML = "";
+    header.append(createProfileAvatar(effective, 20));
+    const labelText = document.createElement("span");
+    labelText.textContent = effective.name === "Guest" ? "You" : effective.name;
+    header.append(labelText);
+  });
 }
 
 function loadSavedChats() {
@@ -481,12 +719,16 @@ function createMessageElement(role, text, isError = false) {
   header.style.alignItems = "center";
   header.style.gap = "6px";
 
+  const profile = getEffectiveProfile();
   if (role === "user") {
-    header.append(createProfileAvatar(getSignedInUser(), 20));
+    header.append(createProfileAvatar(profile, 20));
   }
 
   const labelText = document.createElement("span");
-  labelText.textContent = role === "user" ? "You" : BOT_NAME;
+  labelText.textContent =
+    role === "user"
+      ? (profile.name === "Guest" ? "You" : profile.name)
+      : BOT_NAME;
   header.append(labelText);
 
   const body = document.createElement("div");
@@ -1238,6 +1480,8 @@ if ($("clearChat")) {
 }
 
 // Initial boot
+initLiveTheme();
+initProfileControls();
 loadSavedChats();
 if (activeChatId) {
   loadChatById(activeChatId);
