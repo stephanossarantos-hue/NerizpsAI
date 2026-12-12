@@ -236,7 +236,7 @@ body {
   font-size: 11px;
   font-weight: 700;
   margin-bottom: 5px;
-  opacity: 0.72;
+  opacity: 0.78;
 }
 
 .message.user {
@@ -259,6 +259,19 @@ body {
   background-color: rgba(255, 105, 97, 0.12);
   border-color: rgba(255, 105, 97, 0.35);
   color: #ff6961;
+}
+
+/* Profile Icon */
+#profileIcon,
+.profile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-icon {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 /* Fixed Bottom Dock */
@@ -532,6 +545,8 @@ select optgroup {
 .bottom-mini-popup {
   width: 100%;
   max-width: 420px;
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
   background: #18181c;
   border: 1px solid var(--border-subtle);
   border-radius: 20px;
