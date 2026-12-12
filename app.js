@@ -197,7 +197,6 @@ function renderProfileIcon() {
   const profile = getEffectiveProfile();
   const tooltip = profile.isSignedIn ? `${profile.name} (${profile.email})` : profile.name;
 
-  // 1. Settings drawer small avatar
   const settingsSlot = $("profileIcon");
   if (settingsSlot) {
     settingsSlot.innerHTML = "";
@@ -205,14 +204,12 @@ function renderProfileIcon() {
     settingsSlot.title = tooltip;
   }
 
-  // 2. Center bottom-nav "Your Profile" tab mini avatar
   const navSlot = $("navProfileIcon");
   if (navSlot) {
     navSlot.innerHTML = "";
     navSlot.append(createProfileAvatar(profile, 20));
   }
 
-  // 3. Profile drawer large preview avatar & fields
   const largeSlot = $("profileLargeIcon");
   if (largeSlot) {
     largeSlot.innerHTML = "";
@@ -245,7 +242,6 @@ function renderProfileIcon() {
   }
 }
 
-/* Resize & crop gallery image to a crisp 200x200 JPEG so it fits cleanly in localStorage */
 function processGalleryImage(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -661,7 +657,6 @@ function renderAuthUI() {
 
   renderAccountPopupList();
 
-  // Refresh existing user message headers in chat so name & avatar update live
   document.querySelectorAll(".message.user").forEach(msgEl => {
     const header = msgEl.querySelector(".role");
     if (!header) return;
@@ -939,6 +934,42 @@ function setKey(providerId, key) {
   }
 }
 
+/* --- First AI Greeting When API Key Is Saved --- */
+function buildFirstKeyGreeting(providerId, displayName) {
+  const safeName = (displayName || "Guest").trim() || "Guest";
+
+  switch (providerId) {
+    case "openai":
+      return `Hello ${safeName}! 👋 I'm connected through ChatGPT / OpenAI, ready to help you brainstorm, code, and build! 🚀✨`;
+    case "gemini":
+      return `Hello ${safeName}! ✨ Running on Gemini, let's create something awesome, fast, and smart today! 🌟💡`;
+    case "groq":
+      return `Hello ${safeName}! ⚡ Powered by Groq's ultra-fast engine, let's ship ideas at lightning speed! 🔥🛠️`;
+    case "grok":
+      return `Hello ${safeName}! 🛸 Online with Grok (xAI), ready for sharp answers, bold ideas, and real talk! ⚡😎`;
+    default:
+      return `Hello ${safeName}! 🤖 Connected and ready to help you build today! ✨🚀`;
+  }
+}
+
+function triggerFirstKeyGreeting(providerId) {
+  const profile = getEffectiveProfile();
+  const greeting = buildFirstKeyGreeting(providerId, profile.name);
+
+  ensureActiveChat(`${PROVIDERS[providerId]?.label || "AI"} Session`);
+  addMessage("assistant", greeting);
+
+  history.push({
+    role: "assistant",
+    content: greeting
+  });
+  if (history.length > 24) {
+    history = history.slice(-24);
+  }
+
+  saveCurrentChat();
+}
+
 function updateKeyStatus() {
   const statusEl = $("keyStatus");
   if (!statusEl) return;
@@ -1004,6 +1035,7 @@ if ($("saveKey")) {
     }
 
     updateKeyStatus();
+    triggerFirstKeyGreeting(providerId);
   });
 }
 
