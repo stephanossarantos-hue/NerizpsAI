@@ -956,6 +956,40 @@ select optgroup {
   min-height: 40px;
 }
 
+/* iPhone / Samsung Edge-Swipe Back Indicator */
+.edge-back-indicator {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  z-index: 120;
+  width: 34px;
+  height: 64px;
+  border-radius: 0 24px 24px 0;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(-100%);
+  transition: opacity 0.14s ease, background 0.14s ease;
+}
+
+.edge-back-indicator.visible {
+  opacity: 1;
+}
+
+.edge-back-indicator.ready {
+  background: var(--accent-blue);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
 /* Mobile */
 @media (max-width: 480px) {
   .brand {
