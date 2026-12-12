@@ -73,6 +73,96 @@ body {
   overflow: hidden;
 }
 
+/* Entry Screen: Sign In / Log In Only */
+.google-gate-screen {
+  position: relative;
+  z-index: 40;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.google-gate-screen[hidden] {
+  display: none !important;
+}
+
+.google-gate-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 28px 22px;
+  border-radius: 24px;
+  background: rgba(18, 18, 24, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.google-gate-brand {
+  justify-content: center;
+}
+
+.google-gate-brand h1 {
+  font-size: 22px;
+}
+
+.google-gate-subtitle {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.gate-login-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gate-login-box[hidden] {
+  display: none !important;
+}
+
+.gate-submit-btn {
+  min-height: 44px;
+  width: 100%;
+}
+
+.gate-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--accent-blue);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px;
+  text-decoration: underline;
+}
+
+.gate-feedback {
+  min-height: 16px;
+}
+
+.main-app-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  z-index: 5;
+}
+
+.main-app-shell[hidden] {
+  display: none !important;
+}
+
 /* Live Animated Background */
 .live-bg {
   position: fixed;
@@ -124,39 +214,21 @@ body[data-live-theme="none"] .live-bg {
 }
 
 @keyframes floatOrbOne {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(90px, 60px, 0) scale(1.15);
-  }
-  100% {
-    transform: translate3d(35px, 140px, 0) scale(0.95);
-  }
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(90px, 60px, 0) scale(1.15); }
+  100% { transform: translate3d(35px, 140px, 0) scale(0.95); }
 }
 
 @keyframes floatOrbTwo {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1.05);
-  }
-  50% {
-    transform: translate3d(-110px, -50px, 0) scale(0.92);
-  }
-  100% {
-    transform: translate3d(-50px, 80px, 0) scale(1.14);
-  }
+  0% { transform: translate3d(0, 0, 0) scale(1.05); }
+  50% { transform: translate3d(-110px, -50px, 0) scale(0.92); }
+  100% { transform: translate3d(-50px, 80px, 0) scale(1.14); }
 }
 
 @keyframes floatOrbThree {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.95);
-  }
-  50% {
-    transform: translate3d(-70px, -90px, 0) scale(1.16);
-  }
-  100% {
-    transform: translate3d(85px, -40px, 0) scale(1);
-  }
+  0% { transform: translate3d(0, 0, 0) scale(0.95); }
+  50% { transform: translate3d(-70px, -90px, 0) scale(1.16); }
+  100% { transform: translate3d(85px, -40px, 0) scale(1); }
 }
 
 /* Header */
@@ -217,6 +289,13 @@ body[data-live-theme="none"] .live-bg {
 
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.08);
+}
+
+.icon-btn.hidden,
+.input-wrapper.hidden,
+.chat-container.hidden,
+.friends-view.hidden {
+  display: none !important;
 }
 
 /* Top-left Saved Chats Dropdown */
@@ -307,12 +386,12 @@ body[data-live-theme="none"] .live-bg {
   flex-shrink: 0;
 }
 
-/* Chat Area */
+/* AI Chat Area */
 .chat-container {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 20px 16px 150px;
+  padding: 20px 16px 140px;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -351,6 +430,56 @@ body[data-live-theme="none"] .live-bg {
   flex-direction: column;
   gap: 16px;
   width: 100%;
+}
+
+/* Full-Screen Friends & Talk View (Replaces AI Chat) */
+.friends-view {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 16px 110px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  z-index: 5;
+}
+
+.friends-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(20, 20, 26, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+}
+
+.friends-view-header h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.friends-view-header .secondary-btn {
+  min-height: 36px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.friends-view-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: rgba(18, 18, 24, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
 }
 
 /* Message Bubbles */
@@ -572,7 +701,7 @@ body[data-live-theme="none"] .live-bg {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 170px;
+  max-height: 210px;
   overflow-y: auto;
 }
 
@@ -581,7 +710,7 @@ body[data-live-theme="none"] .live-bg {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 9px 12px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-subtle);
@@ -594,7 +723,7 @@ body[data-live-theme="none"] .live-bg {
 }
 
 .friend-name {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;
@@ -610,13 +739,13 @@ body[data-live-theme="none"] .live-bg {
 
 .friend-talk-btn {
   min-height: 30px;
-  padding: 0 11px;
+  padding: 0 12px;
   font-size: 12px;
 }
 
 .friend-remove-btn {
   min-height: 30px;
-  padding: 0 9px;
+  padding: 0 10px;
   font-size: 12px;
   color: #ff857d;
 }
@@ -624,8 +753,8 @@ body[data-live-theme="none"] .live-bg {
 .friend-talk-box {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 10px;
+  padding: 12px;
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid var(--border-subtle);
@@ -651,17 +780,17 @@ body[data-live-theme="none"] .live-bg {
 .friend-talk-messages {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 150px;
+  gap: 7px;
+  max-height: 220px;
   overflow-y: auto;
 }
 
 .friend-bubble {
   max-width: 85%;
-  padding: 7px 11px;
+  padding: 8px 12px;
   border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: 13.5px;
+  line-height: 1.38;
   word-wrap: break-word;
 }
 
@@ -791,7 +920,7 @@ body[data-live-theme="none"] .live-bg {
   box-shadow: 0 0 0 2px var(--accent-blue);
 }
 
-/* Settings, Profile & Friends Drawers */
+/* Settings & Profile Drawers */
 .settings-drawer {
   position: fixed;
   bottom: calc(122px + env(safe-area-inset-bottom, 0px));
