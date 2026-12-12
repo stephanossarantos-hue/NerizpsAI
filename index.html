@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#0b0b0f" />
   <title>NerizpsAI</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 
 <body>
@@ -132,10 +131,11 @@
 
       <div class="drawer-content">
 
-        <!-- Google Account -->
+        <!-- Account & Email Verification -->
         <div class="setting-group">
-          <label>Google Account</label>
-          <div class="auth-row">
+          <label>Account</label>
+          <div class="auth-row" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span id="profileIcon"></span>
             <button
               id="openAccountPopupBtn"
               class="secondary-btn"
@@ -340,6 +340,13 @@
           setActiveTab("chat");
         });
       }
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && settingsDrawer && !settingsDrawer.classList.contains("hidden")) {
+          settingsDrawer.classList.add("hidden");
+          setActiveTab("chat");
+        }
+      });
     })();
   </script>
 
