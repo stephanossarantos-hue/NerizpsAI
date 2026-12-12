@@ -101,14 +101,24 @@
         </button>
       </form>
 
-      <!-- Navigation (Chat | Your Profile | API & Settings) -->
+      <!-- Navigation (Chat | Friends | Your Profile | API & Settings) -->
       <nav class="bottom-nav">
 
         <button class="nav-tab active" data-target="chat" type="button">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
           <span>Chat</span>
+        </button>
+
+        <button class="nav-tab" data-target="friends-drawer" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Friends</span>
         </button>
 
         <button class="nav-tab nav-profile-tab" data-target="profile-drawer" type="button">
@@ -117,7 +127,7 @@
         </button>
 
         <button class="nav-tab" data-target="settings-drawer" type="button">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
@@ -125,6 +135,76 @@
         </button>
 
       </nav>
+    </div>
+
+    <!-- Friends & Talk Drawer -->
+    <div id="friends-drawer" class="settings-drawer hidden" role="dialog" aria-label="Friends and Talk">
+      <div class="drawer-header">
+        <h3>Friends &amp; Talk</h3>
+        <button
+          id="close-friends-drawer"
+          class="close-btn"
+          type="button"
+          aria-label="Close friends"
+        >&times;</button>
+      </div>
+
+      <div class="drawer-content">
+        <!-- Add Friend Section -->
+        <div class="setting-group">
+          <label for="addFriendInput">Add Friend</label>
+          <div class="key-row">
+            <input
+              id="addFriendInput"
+              type="text"
+              maxlength="60"
+              placeholder="Friend name or email..."
+            />
+            <button
+              id="addFriendBtn"
+              class="primary-btn"
+              type="button"
+            >Add Friend</button>
+          </div>
+          <small id="friendStatusNote" class="status-text">
+            Add a friend, then tap Talk to chat
+          </small>
+        </div>
+
+        <!-- Friends List with Talk Buttons -->
+        <div class="setting-group">
+          <label>Your Friends</label>
+          <div id="friendsList" class="friends-list"></div>
+        </div>
+
+        <!-- Talk Thread Panel -->
+        <div id="friendTalkBox" class="friend-talk-box" hidden>
+          <div class="friend-talk-header">
+            <strong id="friendTalkTitle">Talk</strong>
+            <button
+              id="closeFriendTalkBtn"
+              class="secondary-btn friend-talk-close"
+              type="button"
+            >Back to list</button>
+          </div>
+
+          <div id="friendTalkMessages" class="friend-talk-messages"></div>
+
+          <form id="friendTalkForm" class="key-row">
+            <input
+              id="friendTalkInput"
+              type="text"
+              placeholder="Write a message..."
+              autocomplete="off"
+            />
+            <button
+              id="friendTalkSendBtn"
+              class="primary-btn"
+              type="submit"
+            >Talk</button>
+          </form>
+        </div>
+      </div>
     </div>
 
     <!-- Your Profile Drawer -->
@@ -140,7 +220,6 @@
       </div>
 
       <div class="drawer-content">
-        <!-- Live Avatar Preview Card -->
         <div class="profile-hero-card">
           <div class="profile-avatar-stage">
             <span id="profileLargeIcon"></span>
@@ -157,7 +236,6 @@
           </div>
         </div>
 
-        <!-- Custom Styled Gallery Picker -->
         <div class="setting-group">
           <label>Profile Picture</label>
           <input
@@ -190,7 +268,6 @@
           </div>
         </div>
 
-        <!-- Display Name Editor -->
         <div class="setting-group">
           <label for="profileNameInput">Display Name</label>
           <div class="key-row">
@@ -211,7 +288,6 @@
           </small>
         </div>
 
-        <!-- Account Switcher Shortcut -->
         <div class="setting-group">
           <label>Verified Email Account</label>
           <div class="auth-row">
@@ -247,7 +323,6 @@
 
       <div class="drawer-content">
 
-        <!-- Live Chat Background Theme -->
         <div class="setting-group">
           <label for="liveThemeSelect">Live Chat Theme</label>
           <select id="liveThemeSelect">
@@ -259,7 +334,6 @@
           </select>
         </div>
 
-        <!-- Account & Email Verification -->
         <div class="setting-group">
           <label>Account</label>
           <div class="auth-row">
@@ -279,7 +353,6 @@
           <small id="authStatus" class="status-text">Not signed in</small>
         </div>
 
-        <!-- AI Provider -->
         <div class="setting-group">
           <label for="provider">AI Provider</label>
 
@@ -291,7 +364,6 @@
           </select>
         </div>
 
-        <!-- API Key -->
         <div class="setting-group">
           <label for="apiKey">Enter your API key</label>
 
@@ -322,7 +394,6 @@
           </small>
         </div>
 
-        <!-- AI Model -->
         <div class="setting-group">
           <label for="model">AI Model</label>
 
@@ -353,7 +424,6 @@
           </small>
         </div>
 
-        <!-- Language / Mode and Target -->
         <div class="setting-row">
 
           <div class="setting-group">
@@ -438,7 +508,8 @@
       const navTabs = document.querySelectorAll(".nav-tab");
       const settingsDrawer = document.getElementById("settings-drawer");
       const profileDrawer = document.getElementById("profile-drawer");
-      const drawers = [settingsDrawer, profileDrawer].filter(Boolean);
+      const friendsDrawer = document.getElementById("friends-drawer");
+      const drawers = [settingsDrawer, profileDrawer, friendsDrawer].filter(Boolean);
 
       function setActiveTab(target) {
         navTabs.forEach(item => {
@@ -479,14 +550,13 @@
       });
 
       const closeSettings = document.getElementById("close-drawer");
-      if (closeSettings) {
-        closeSettings.addEventListener("click", closeAllDrawers);
-      }
+      if (closeSettings) closeSettings.addEventListener("click", closeAllDrawers);
 
       const closeProfile = document.getElementById("close-profile-drawer");
-      if (closeProfile) {
-        closeProfile.addEventListener("click", closeAllDrawers);
-      }
+      if (closeProfile) closeProfile.addEventListener("click", closeAllDrawers);
+
+      const closeFriends = document.getElementById("close-friends-drawer");
+      if (closeFriends) closeFriends.addEventListener("click", closeAllDrawers);
 
       function hasOpenOverlay() {
         const keyModal = document.getElementById("keyConfirm");
@@ -537,7 +607,6 @@
         }
       });
 
-      // iPhone / Samsung style edge-swipe back indicator
       const swipeHint = document.createElement("div");
       swipeHint.className = "edge-back-indicator";
       swipeHint.setAttribute("aria-hidden", "true");
