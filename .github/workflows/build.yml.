@@ -1,1 +1,64 @@
 
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - run: pip install Pillow
+
+      - name: Replace App Icon
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+
+          img = Image.open("assets/app-icon.png").convert("RGBA")
+          size = min(img.size)
+          x = (img.width - size) // 2
+          y = (img.height - size) // 2
+          img = img.crop((x, y, x + size, y + size))
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192
+          }
+
+          res = Path("app/src/main/res")
+
+          for folder, dimension in sizes.items():
+              dest = res / folder
+              dest.mkdir(parents=True, exist_ok=True)
+              icon = img.resize((dimension, dimension), Image.Resampling.LANCZOS)
+              icon.save(dest / "ic_launcher.png")
+              icon.save(dest / "ic_launcher_round.png")
+
+          print("App icon updated!")
+          PY
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: N-ai-APK
+          path: app/build/outputs/apk/release/*.apk
