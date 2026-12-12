@@ -8,6 +8,8 @@ const GOOGLE_USER_KEY = "nerizps_google_user_v1";
 const SAVED_ACCOUNTS_KEY = "nerizps_google_accounts_v1";
 const PROFILE_CUSTOM_KEY = "nerizps_profile_custom_v1";
 const LIVE_THEME_KEY = "nerizps_live_theme_v1";
+const FRIENDS_STORAGE_KEY = "nerizps_friends_v1";
+const FRIEND_CHATS_STORAGE_KEY = "nerizps_friend_chats_v1";
 
 // Change this to whatever name you want for your assistant.
 const BOT_NAME = "NerizpsAI";
@@ -59,11 +61,51 @@ const PROVIDERS = {
   }
 };
 
+/* --- Friends & Talk Bad-Stuff Security --- */
+const BLOCKED_BAD_PATTERNS = [
+  /\b(kys|kill\s*yourself|commit\s*suicide|self[- ]?harm|hang\s*yourself|end\s*it\s*all)\b/i,
+  /\b(n+[i1!]+g+[e3a@]+r+|f+[a@]+g+[o0]+t+|r+[e3]+t+[a@]+r+d+|sp+[i1!]+c+|ch+[i1!]+n+k+|k+[i1!]+k+e+)\b/i,
+  /\b(r+[a@]+p+[e3]+|m+[o0]+l+[e3]+s+t+|p+[e3]+d+[o0]+|csam|child\s*porn)\b/i,
+  /\b(bomb\s*threat|shoot\s*up|mass\s*shooting|school\s*shooting|terrorist\s*attack)\b/i,
+  /\b(f+[u*]+c+k+\s*(you|u|off)|b+[i1!]+t+c+h+|a+[s$]+h+[o0]+l+[e3]+|d+[u*]+m+b+[a@]+s+[s$]+|s+l+[u*]+t+|w+h+[o0]+r+[e3]+)\b/i
+];
+
+function normalizeBlockedText(str) {
+  return String(str || "")
+    .toLowerCase()
+    .replace(/0/g, "o")
+    .replace(/1|!/g, "i")
+    .replace(/3/g, "e")
+    .replace(/4|@/g, "a")
+    .replace(/5|\$/g, "s")
+    .replace(/7/g, "t")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function validateFriendText(raw, label = "Message") {
+  const cleaned = String(raw || "").trim();
+  if (!cleaned) {
+    return { ok: false, message: `${label} cannot be empty.` };
+  }
+  const normalized = normalizeBlockedText(cleaned);
+  for (const pattern of BLOCKED_BAD_PATTERNS) {
+    if (pattern.test(cleaned) || pattern.test(normalized)) {
+      return {
+        ok: false,
+        message: `Blocked: ${label.toLowerCase()} contains restricted bad, abusive, threatening, or harmful words.`
+      };
+    }
+  }
+  return { ok: true, value: cleaned };
+}
+
 let savedChats = [];
 let activeChatId = null;
 let history = [];
 let busy = false;
 let pendingVerificationEmail = "";
+let activeFriendId = null;
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -1486,6 +1528,219 @@ async function sendMessage(event) {
   }
 }
 
+/* --- Friends & Talk Section --- */
+function getFriends() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(FRIENDS_STORAGE_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveFriends(list) {
+  localStorage.setItem(FRIENDS_STORAGE_KEY, JSON.stringify(list));
+}
+
+function getFriendChatsMap() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(FRIEND_CHATS_STORAGE_KEY) || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveFriendChatsMap(map) {
+  localStorage.setItem(FRIEND_CHATS_STORAGE_KEY, JSON.stringify(map));
+}
+
+function setFriendNote(text, isError = false) {
+  const note = $("friendStatusNote");
+  if (!note) return;
+  note.textContent = text;
+  note.style.color = isError ? "#ff6961" : "#34d399";
+}
+
+function renderFriendsList() {
+  const listEl = $("friendsList");
+  if (!listEl) return;
+
+  const friends = getFriends();
+  listEl.innerHTML = "";
+
+  if (friends.length === 0) {
+    const empty = document.createElement("small");
+    empty.className = "status-text";
+    empty.style.color = "#94a3b8";
+    empty.textContent = "No friends added yet.";
+    listEl.append(empty);
+    return;
+  }
+
+  for (const friend of friends) {
+    const row = document.createElement("div");
+    row.className = "friend-row";
+
+    const info = document.createElement("div");
+    info.className = "friend-info";
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "friend-name";
+    nameEl.textContent = friend.name;
+    info.append(nameEl);
+
+    const actions = document.createElement("div");
+    actions.className = "friend-actions";
+
+    const talkBtn = document.createElement("button");
+    talkBtn.type = "button";
+    talkBtn.className = "primary-btn friend-talk-btn";
+    talkBtn.textContent = "Talk";
+    talkBtn.addEventListener("click", () => openFriendTalk(friend.id));
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "secondary-btn friend-remove-btn";
+    delBtn.textContent = "Remove";
+    delBtn.addEventListener("click", () => {
+      const next = getFriends().filter(f => f.id !== friend.id);
+      saveFriends(next);
+
+      const chats = getFriendChatsMap();
+      delete chats[friend.id];
+      saveFriendChatsMap(chats);
+
+      if (activeFriendId === friend.id) {
+        activeFriendId = null;
+        const box = $("friendTalkBox");
+        if (box) box.hidden = true;
+      }
+
+      renderFriendsList();
+      setFriendNote(`Removed ${friend.name}.`, false);
+    });
+
+    actions.append(talkBtn, delBtn);
+    row.append(info, actions);
+    listEl.append(row);
+  }
+}
+
+function renderFriendTalkThread(friendId) {
+  const msgBox = $("friendTalkMessages");
+  if (!msgBox) return;
+
+  const chats = getFriendChatsMap();
+  const thread = Array.isArray(chats[friendId]) ? chats[friendId] : [];
+  msgBox.innerHTML = "";
+
+  if (thread.length === 0) {
+    const note = document.createElement("small");
+    note.className = "status-text";
+    note.style.color = "#94a3b8";
+    note.textContent = "Start talking below. Bad or harmful messages are blocked.";
+    msgBox.append(note);
+    return;
+  }
+
+  for (const item of thread) {
+    const bubble = document.createElement("div");
+    bubble.className = `friend-bubble ${item.from === "me" ? "me" : "them"}`;
+    bubble.textContent = item.text;
+    msgBox.append(bubble);
+  }
+
+  msgBox.scrollTop = msgBox.scrollHeight;
+}
+
+function openFriendTalk(friendId) {
+  const friend = getFriends().find(f => f.id === friendId);
+  if (!friend) return;
+
+  activeFriendId = friend.id;
+  const box = $("friendTalkBox");
+  const title = $("friendTalkTitle");
+  if (title) title.textContent = `Talk with ${friend.name}`;
+  if (box) box.hidden = false;
+
+  setFriendNote(`Talking with ${friend.name} · Security filter active`, false);
+  renderFriendTalkThread(friend.id);
+  $("friendTalkInput")?.focus();
+}
+
+function initFriendsAndTalk() {
+  const addBtn = $("addFriendBtn");
+  const addInput = $("addFriendInput");
+  const closeTalkBtn = $("closeFriendTalkBtn");
+  const talkForm = $("friendTalkForm");
+  const talkInput = $("friendTalkInput");
+
+  if (addBtn && addInput) {
+    addBtn.addEventListener("click", () => {
+      const check = validateFriendText(addInput.value, "Friend name");
+      if (!check.ok) {
+        setFriendNote(check.message, true);
+        addInput.focus();
+        return;
+      }
+
+      const list = getFriends();
+      const newFriend = {
+        id: `friend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: check.value
+      };
+      list.unshift(newFriend);
+      saveFriends(list);
+      addInput.value = "";
+      setFriendNote(`Added ${newFriend.name}! Tap Talk to chat.`, false);
+      renderFriendsList();
+    });
+  }
+
+  if (closeTalkBtn) {
+    closeTalkBtn.addEventListener("click", () => {
+      activeFriendId = null;
+      const box = $("friendTalkBox");
+      if (box) box.hidden = true;
+      setFriendNote("Add a friend, then tap Talk to chat", false);
+    });
+  }
+
+  if (talkForm && talkInput) {
+    talkForm.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!activeFriendId) {
+        setFriendNote("Tap Talk on a friend first.", true);
+        return;
+      }
+
+      const check = validateFriendText(talkInput.value, "Message");
+      if (!check.ok) {
+        setFriendNote(check.message, true);
+        talkInput.focus();
+        return;
+      }
+
+      const chats = getFriendChatsMap();
+      if (!Array.isArray(chats[activeFriendId])) {
+        chats[activeFriendId] = [];
+      }
+      chats[activeFriendId].push({
+        from: "me",
+        text: check.value,
+        at: Date.now()
+      });
+      saveFriendChatsMap(chats);
+      talkInput.value = "";
+      setFriendNote("Message sent.", false);
+      renderFriendTalkThread(activeFriendId);
+    });
+  }
+
+  renderFriendsList();
+}
+
 if ($("chatForm")) {
   $("chatForm").addEventListener("submit", sendMessage);
 }
@@ -1514,6 +1769,7 @@ if ($("clearChat")) {
 // Initial boot
 initLiveTheme();
 initProfileControls();
+initFriendsAndTalk();
 loadSavedChats();
 if (activeChatId) {
   loadChatById(activeChatId);
