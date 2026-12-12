@@ -109,6 +109,22 @@ let activeFriendId = null;
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+/* --- Access Gate (Show Sign in with Google Only Until Account/Email Is Added) --- */
+function syncAccessGate() {
+  const user = getSignedInUser();
+  const hasAccount = Boolean(user && user.email);
+  const gateScreen = $("googleGateScreen");
+  const mainShell = $("mainAppShell");
+
+  document.body.classList.toggle("auth-locked", !hasAccount);
+  if (gateScreen) gateScreen.hidden = hasAccount;
+  if (mainShell) mainShell.hidden = !hasAccount;
+
+  if (hasAccount && typeof window.nerizpsSwitchMainView === "function") {
+    window.nerizpsSwitchMainView("chat");
+  }
+}
+
 /* --- Live Theme Management --- */
 function applyLiveTheme(themeName) {
   const validThemes = ["aurora", "sunset", "emerald", "ocean", "none"];
@@ -425,6 +441,7 @@ function setSignedInUser(user) {
     sessionStorage.removeItem(GOOGLE_USER_KEY);
   }
   renderAuthUI();
+  syncAccessGate();
 }
 
 function setVerifyFeedback(message, isError = false) {
@@ -474,7 +491,15 @@ function ensureAccountPopupForm() {
   sendCodeBtn.style.minHeight = "38px";
   sendCodeBtn.textContent = "Send code";
 
-  emailRow.append(emailInput, sendCodeBtn);
+  const resendCodeBtn = document.createElement("button");
+  resendCodeBtn.id = "resendVerifyCodeBtn";
+  resendCodeBtn.type = "button";
+  resendCodeBtn.className = "secondary-btn";
+  resendCodeBtn.style.minHeight = "38px";
+  resendCodeBtn.style.display = "none";
+  resendCodeBtn.textContent = "Resend";
+
+  emailRow.append(emailInput, sendCodeBtn, resendCodeBtn);
 
   const codeRow = document.createElement("div");
   codeRow.id = "verifyCodeRow";
@@ -509,8 +534,8 @@ function ensureAccountPopupForm() {
     popupCard.append(box);
   }
 
-  sendCodeBtn.addEventListener("click", async () => {
-    const email = emailInput.value.trim();
+  async function requestVerificationCode(triggerBtn, isResend = false) {
+    const email = (isResend ? (pendingVerificationEmail || emailInput.value) : emailInput.value).trim();
     if (!email || !email.includes("@")) {
       setVerifyFeedback("Enter a valid email address first.", true);
       emailInput.focus();
@@ -522,9 +547,11 @@ function ensureAccountPopupForm() {
       return;
     }
 
+    const originalLabel = triggerBtn.textContent;
     sendCodeBtn.disabled = true;
-    sendCodeBtn.textContent = "Sending...";
-    setVerifyFeedback("Sending verification code...");
+    resendCodeBtn.disabled = true;
+    triggerBtn.textContent = isResend ? "Resending..." : "Sending...";
+    setVerifyFeedback(isResend ? "Resending verification code..." : "Sending verification code...");
 
     try {
       const res = await fetch(`${VERIFY_API_URL.replace(/\/+$/, "")}/send-code`, {
@@ -532,7 +559,8 @@ function ensureAccountPopupForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
-          sender: VERIFY_SENDER_EMAIL
+          sender: VERIFY_SENDER_EMAIL,
+          resend: isResend
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -542,15 +570,24 @@ function ensureAccountPopupForm() {
 
       pendingVerificationEmail = email;
       codeRow.style.display = "flex";
+      resendCodeBtn.style.display = "inline-flex";
       codeInput.focus();
-      setVerifyFeedback(`Code sent to ${email}. Check your inbox or spam folder.`);
+      setVerifyFeedback(
+        isResend
+          ? `Verification code resent to ${email}. Check your inbox or spam folder.`
+          : `Code sent to ${email}. Check your inbox or spam folder.`
+      );
     } catch (err) {
       setVerifyFeedback(err.message || "Failed to send verification code.", true);
     } finally {
       sendCodeBtn.disabled = false;
-      sendCodeBtn.textContent = "Send code";
+      resendCodeBtn.disabled = false;
+      triggerBtn.textContent = originalLabel;
     }
-  });
+  }
+
+  sendCodeBtn.addEventListener("click", () => requestVerificationCode(sendCodeBtn, false));
+  resendCodeBtn.addEventListener("click", () => requestVerificationCode(resendCodeBtn, true));
 
   confirmCodeBtn.addEventListener("click", async () => {
     const code = codeInput.value.trim();
@@ -591,6 +628,7 @@ function ensureAccountPopupForm() {
       codeInput.value = "";
       nameInput.value = "";
       codeRow.style.display = "none";
+      resendCodeBtn.style.display = "none";
       setVerifyFeedback("");
       closeAccountPopup();
     } catch (err) {
@@ -1127,6 +1165,10 @@ if ($("keyConfirm")) {
       closeKeyConfirm();
     }
   });
+}
+
+if ($("gateGoogleSignInBtn")) {
+  $("gateGoogleSignInBtn").addEventListener("click", openAccountPopup);
 }
 
 if ($("openAccountPopupBtn")) {
@@ -1777,3 +1819,4 @@ if (activeChatId) {
   renderSavedChatsList();
 }
 renderAuthUI();
+syncAccessGate();
