@@ -567,6 +567,116 @@ body[data-live-theme="none"] .live-bg {
   background: rgba(255, 105, 97, 0.26);
 }
 
+/* Friends & Talk UI */
+.friends-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.friend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+}
+
+.friend-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.friend-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.friend-talk-btn {
+  min-height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.friend-remove-btn {
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 12px;
+  color: #ff857d;
+}
+
+.friend-talk-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--border-subtle);
+}
+
+.friend-talk-box[hidden] {
+  display: none;
+}
+
+.friend-talk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.friend-talk-close {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.friend-talk-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.friend-bubble {
+  max-width: 85%;
+  padding: 7px 11px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  word-wrap: break-word;
+}
+
+.friend-bubble.me {
+  align-self: flex-end;
+  background: var(--accent-blue);
+  color: #ffffff;
+}
+
+.friend-bubble.them {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
 /* Fixed Bottom Dock */
 .bottom-dock {
   position: fixed;
@@ -659,13 +769,13 @@ body[data-live-theme="none"] .live-bg {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 6px;
+  gap: 5px;
+  padding: 8px 4px;
   border: none;
   border-radius: 12px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -681,7 +791,7 @@ body[data-live-theme="none"] .live-bg {
   box-shadow: 0 0 0 2px var(--accent-blue);
 }
 
-/* Settings & Profile Drawers */
+/* Settings, Profile & Friends Drawers */
 .settings-drawer {
   position: fixed;
   bottom: calc(122px + env(safe-area-inset-bottom, 0px));
@@ -1001,9 +1111,9 @@ select optgroup {
   }
 
   .nav-tab {
-    font-size: 11px;
-    gap: 4px;
-    padding: 8px 4px;
+    font-size: 10.5px;
+    gap: 3px;
+    padding: 8px 2px;
   }
 
   .setting-row {
