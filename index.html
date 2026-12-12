@@ -127,69 +127,72 @@
 
       <!-- Full-Screen Friends & Talk View (Replaces AI Chat when Friends tab is active) -->
       <section id="friends-view" class="friends-view hidden" aria-label="Friends and Talk">
-        <div class="friends-view-header">
-          <div>
-            <h2>Friends &amp; Talk</h2>
-            <small id="friendStatusNote" class="status-text">
-              Add a friend, then tap Talk to chat
-            </small>
+        <div id="friendsListPanel" class="friends-list-panel">
+          <div class="friends-view-header">
+            <div>
+              <h2>Friends</h2>
+              <small id="friendStatusNote" class="status-text">
+                Example friends shown · Add an existing friend name
+              </small>
+            </div>
+            <button
+              id="backToAiChatBtn"
+              class="secondary-btn"
+              type="button"
+            >AI Chat</button>
           </div>
-          <button
-            id="backToAiChatBtn"
-            class="secondary-btn"
-            type="button"
-          >Back to AI Chat</button>
+
+          <div class="friends-add-bar">
+            <input
+              id="addFriendInput"
+              type="text"
+              maxlength="50"
+              placeholder="Existing friend name (e.g. Alex Rivera)..."
+            />
+            <button
+              id="addFriendBtn"
+              class="primary-btn"
+              type="button"
+            >Add</button>
+          </div>
+
+          <div id="friendsList" class="friends-thread-list"></div>
         </div>
 
-        <div class="friends-view-body">
-          <div class="setting-group">
-            <label for="addFriendInput">Add Friend</label>
-            <div class="key-row">
-              <input
-                id="addFriendInput"
-                type="text"
-                maxlength="60"
-                placeholder="Friend name or email..."
-              />
-              <button
-                id="addFriendBtn"
-                class="primary-btn"
-                type="button"
-              >Add Friend</button>
+        <!-- Dedicated Friend Conversation View -->
+        <div id="friendTalkBox" class="friend-talk-screen" hidden>
+          <div class="friend-thread-topbar">
+            <button
+              id="closeFriendTalkBtn"
+              class="friend-back-icon-btn"
+              type="button"
+              aria-label="Back to friends"
+            >&larr;</button>
+
+            <div class="friend-thread-peer">
+              <span id="friendTalkAvatar"></span>
+              <div class="friend-thread-peer-meta">
+                <strong id="friendTalkTitle">Friend</strong>
+                <small id="friendTalkSub">Active recently</small>
+              </div>
             </div>
           </div>
 
-          <div class="setting-group">
-            <label>Your Friends</label>
-            <div id="friendsList" class="friends-list"></div>
-          </div>
+          <div id="friendTalkMessages" class="friend-talk-messages"></div>
 
-          <div id="friendTalkBox" class="friend-talk-box" hidden>
-            <div class="friend-talk-header">
-              <strong id="friendTalkTitle">Talk</strong>
-              <button
-                id="closeFriendTalkBtn"
-                class="secondary-btn friend-talk-close"
-                type="button"
-              >Back to list</button>
-            </div>
-
-            <div id="friendTalkMessages" class="friend-talk-messages"></div>
-
-            <form id="friendTalkForm" class="key-row">
-              <input
-                id="friendTalkInput"
-                type="text"
-                placeholder="Write a message..."
-                autocomplete="off"
-              />
-              <button
-                id="friendTalkSendBtn"
-                class="primary-btn"
-                type="submit"
-              >Talk</button>
-            </form>
-          </div>
+          <form id="friendTalkForm" class="friend-thread-composer">
+            <input
+              id="friendTalkInput"
+              type="text"
+              placeholder="Message..."
+              autocomplete="off"
+            />
+            <button
+              id="friendTalkSendBtn"
+              class="primary-btn"
+              type="submit"
+            >Send</button>
+          </form>
         </div>
       </section>
 
@@ -869,6 +872,13 @@
         }
 
         if (currentMainView === "friends-view") {
+          const talkScreen = document.getElementById("friendTalkBox");
+          const listPanel = document.getElementById("friendsListPanel");
+          if (talkScreen && !talkScreen.hidden) {
+            talkScreen.hidden = true;
+            if (listPanel) listPanel.hidden = false;
+            return true;
+          }
           showMainView("chat");
           return true;
         }
