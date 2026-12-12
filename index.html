@@ -8,8 +8,15 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 
-<body>
+<body data-live-theme="aurora">
   <div class="app-container">
+
+    <!-- Animated Live Background Layer -->
+    <div class="live-bg" aria-hidden="true">
+      <span class="live-orb orb-1"></span>
+      <span class="live-orb orb-2"></span>
+      <span class="live-orb orb-3"></span>
+    </div>
 
     <!-- Header -->
     <header class="top-header">
@@ -94,7 +101,7 @@
         </button>
       </form>
 
-      <!-- Navigation -->
+      <!-- Navigation (Chat | Your Profile | API & Settings) -->
       <nav class="bottom-nav">
 
         <button class="nav-tab active" data-target="chat" type="button">
@@ -102,6 +109,11 @@
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
           <span>Chat</span>
+        </button>
+
+        <button class="nav-tab nav-profile-tab" data-target="profile-drawer" type="button">
+          <span id="navProfileIcon" class="nav-profile-icon"></span>
+          <span>Your Profile</span>
         </button>
 
         <button class="nav-tab" data-target="settings-drawer" type="button">
@@ -113,6 +125,110 @@
         </button>
 
       </nav>
+    </div>
+
+    <!-- Your Profile Drawer -->
+    <div id="profile-drawer" class="settings-drawer hidden" role="dialog" aria-label="Your Profile">
+      <div class="drawer-header">
+        <h3>Your Profile</h3>
+        <button
+          id="close-profile-drawer"
+          class="close-btn"
+          type="button"
+          aria-label="Close profile"
+        >&times;</button>
+      </div>
+
+      <div class="drawer-content">
+        <!-- Live Avatar Preview Card -->
+        <div class="profile-hero-card">
+          <div class="profile-avatar-stage">
+            <span id="profileLargeIcon"></span>
+            <label for="profilePhotoInput" class="avatar-edit-badge" title="Choose photo from gallery">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </label>
+          </div>
+          <div class="profile-hero-meta">
+            <strong id="profileDisplayNameTitle">Guest</strong>
+            <small id="profileDisplayEmailSub">Not signed in</small>
+          </div>
+        </div>
+
+        <!-- Custom Styled Gallery Picker (Replaces ugly gray file input) -->
+        <div class="setting-group">
+          <label>Profile Picture</label>
+          <input
+            id="profilePhotoInput"
+            type="file"
+            accept="image/*"
+            class="visually-hidden-file"
+          />
+          <div class="gallery-picker-card">
+            <label for="profilePhotoInput" class="gallery-upload-btn">
+              <span class="gallery-icon-pill">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+              </span>
+              <span class="gallery-btn-text">
+                <strong>Choose from Gallery</strong>
+                <small>PNG, JPG, WebP · Auto-cropped square</small>
+              </span>
+            </label>
+
+            <button
+              id="removeProfilePhotoBtn"
+              type="button"
+              class="gallery-remove-btn"
+              hidden
+            >Remove</button>
+          </div>
+        </div>
+
+        <!-- Display Name Editor -->
+        <div class="setting-group">
+          <label for="profileNameInput">Display Name</label>
+          <div class="key-row">
+            <input
+              id="profileNameInput"
+              type="text"
+              maxlength="32"
+              placeholder="Enter your display name..."
+            />
+            <button
+              id="saveProfileBtn"
+              class="primary-btn"
+              type="button"
+            >Save</button>
+          </div>
+          <small id="profileSaveFeedback" class="status-text">
+            Customize how your name and icon appear in chat
+          </small>
+        </div>
+
+        <!-- Account Switcher Shortcut -->
+        <div class="setting-group">
+          <label>Verified Email Account</label>
+          <div class="auth-row">
+            <button
+              id="profileSwitchAccountBtn"
+              class="secondary-btn"
+              type="button"
+            >Verify / Switch email</button>
+            <button
+              id="profileSignOutBtn"
+              class="secondary-btn"
+              type="button"
+              hidden
+            >Sign out</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Settings Drawer -->
@@ -131,10 +247,22 @@
 
       <div class="drawer-content">
 
+        <!-- Live Chat Background Theme -->
+        <div class="setting-group">
+          <label for="liveThemeSelect">Live Chat Theme</label>
+          <select id="liveThemeSelect">
+            <option value="aurora" selected>Live Aurora (Blue &amp; Violet)</option>
+            <option value="sunset">Live Neon Sunset (Coral &amp; Amber)</option>
+            <option value="emerald">Live Emerald Matrix (Teal &amp; Mint)</option>
+            <option value="ocean">Live Deep Ocean (Cyan &amp; Indigo)</option>
+            <option value="none">Minimal Pure Black</option>
+          </select>
+        </div>
+
         <!-- Account & Email Verification -->
         <div class="setting-group">
           <label>Account</label>
-          <div class="auth-row" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <div class="auth-row">
             <span id="profileIcon"></span>
             <button
               id="openAccountPopupBtn"
@@ -308,43 +436,54 @@
   <script>
     (function () {
       const navTabs = document.querySelectorAll(".nav-tab");
-      const settingsDrawer = document.getElementById("settings-drawer");
-      const closeDrawerBtn = document.getElementById("close-drawer");
+      const drawers = [
+        document.getElementById("settings-drawer"),
+        document.getElementById("profile-drawer")
+      ].filter(Boolean);
 
-      function setActiveTab(target) {
+      function openDrawer(target) {
         navTabs.forEach(item => {
           item.classList.toggle("active", item.dataset.target === target);
+        });
+
+        drawers.forEach(drawer => {
+          if (drawer.id === target) {
+            drawer.classList.remove("hidden");
+          } else {
+            drawer.classList.add("hidden");
+          }
         });
       }
 
       navTabs.forEach(tab => {
         tab.addEventListener("click", () => {
           const target = tab.dataset.target;
-          setActiveTab(target);
-
-          if (settingsDrawer) {
-            if (target === "settings-drawer") {
-              settingsDrawer.classList.remove("hidden");
-            } else {
-              settingsDrawer.classList.add("hidden");
-            }
+          const targetEl = document.getElementById(target);
+          // Tapping an already open drawer toggles back to chat
+          if (targetEl && !targetEl.classList.contains("hidden")) {
+            openDrawer("chat");
+          } else {
+            openDrawer(target);
           }
         });
       });
 
-      if (closeDrawerBtn) {
-        closeDrawerBtn.addEventListener("click", () => {
-          if (settingsDrawer) {
-            settingsDrawer.classList.add("hidden");
-          }
-          setActiveTab("chat");
-        });
+      const closeSettings = document.getElementById("close-drawer");
+      if (closeSettings) {
+        closeSettings.addEventListener("click", () => openDrawer("chat"));
+      }
+
+      const closeProfile = document.getElementById("close-profile-drawer");
+      if (closeProfile) {
+        closeProfile.addEventListener("click", () => openDrawer("chat"));
       }
 
       document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && settingsDrawer && !settingsDrawer.classList.contains("hidden")) {
-          settingsDrawer.classList.add("hidden");
-          setActiveTab("chat");
+        if (event.key === "Escape") {
+          const anyOpen = drawers.some(d => !d.classList.contains("hidden"));
+          if (anyOpen) {
+            openDrawer("chat");
+          }
         }
       });
     })();
