@@ -18,36 +18,27 @@
       <span class="live-orb orb-3"></span>
     </div>
 
-    <!-- Entry Screen: Sign In / Log In Only (Everything Else Hidden Until Signed In) -->
+    <!-- Entry Screen: Sign In / Log In With 6-Digit Security Code -->
     <section id="googleGateScreen" class="google-gate-screen" aria-label="Sign in or log in">
       <div class="google-gate-card">
         <div class="brand google-gate-brand">
           <span class="badge">(C)AI</span>
           <h1>NerizpsAI</h1>
         </div>
-        <p class="google-gate-subtitle">Sign in or log in with your name to continue.</p>
+        <p class="google-gate-subtitle">Enter your name and email to receive a 6-digit security code.</p>
 
         <div id="gateLoginNameBox" class="gate-login-box">
           <input
             id="gateNameInput"
             type="text"
             maxlength="40"
-            placeholder="Enter your name..."
+            placeholder="Your name..."
             autocomplete="username"
           />
-          <button id="gateSignInNameBtn" class="primary-btn gate-submit-btn" type="button">
-            Sign in / Log in
-          </button>
-          <button id="gateForgotNameBtn" class="gate-link-btn" type="button">
-            Forgot name?
-          </button>
-        </div>
-
-        <div id="gateForgotEmailBox" class="gate-login-box" hidden>
           <input
-            id="gateForgotEmailInput"
+            id="gateEmailInput"
             type="email"
-            placeholder="Enter your email for 6-digit code..."
+            placeholder="Your email for 6-digit code..."
             autocomplete="email"
           />
           <div class="key-row">
@@ -68,12 +59,12 @@
               placeholder="6-digit code"
             />
             <button id="gateConfirmCodeBtn" class="primary-btn" type="button">
-              Verify
+              Verify &amp; Log in
             </button>
           </div>
 
-          <button id="gateBackToNameBtn" class="gate-link-btn" type="button">
-            Back to name sign in
+          <button id="gateForgotNameBtn" class="gate-link-btn" type="button">
+            Forgot name? Recover with email
           </button>
         </div>
 
@@ -577,21 +568,18 @@
       const CUSTOM_PROFILE_KEY = "nerizps_profile_custom_v1";
       const SESSION_USER_KEY = "nerizps_google_user_v1";
 
-      const gateNameBox = document.getElementById("gateLoginNameBox");
-      const gateForgotBox = document.getElementById("gateForgotEmailBox");
       const gateNameInput = document.getElementById("gateNameInput");
-      const gateSignInNameBtn = document.getElementById("gateSignInNameBtn");
-      const gateForgotNameBtn = document.getElementById("gateForgotNameBtn");
-      const gateForgotEmailInput = document.getElementById("gateForgotEmailInput");
+      const gateEmailInput = document.getElementById("gateEmailInput");
       const gateSendCodeBtn = document.getElementById("gateSendCodeBtn");
       const gateResendCodeBtn = document.getElementById("gateResendCodeBtn");
       const gateVerifyCodeRow = document.getElementById("gateVerifyCodeRow");
       const gateVerifyCodeInput = document.getElementById("gateVerifyCodeInput");
       const gateConfirmCodeBtn = document.getElementById("gateConfirmCodeBtn");
-      const gateBackToNameBtn = document.getElementById("gateBackToNameBtn");
+      const gateForgotNameBtn = document.getElementById("gateForgotNameBtn");
       const gateFeedback = document.getElementById("gateAuthFeedback");
 
       let gatePendingEmail = "";
+      let forgotNameMode = false;
 
       function setGateMsg(msg, isErr = false) {
         if (!gateFeedback) return;
@@ -599,17 +587,20 @@
         gateFeedback.style.color = isErr ? "#ff6961" : "#34d399";
       }
 
-      function completeGateSignIn(userObj) {
-        sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(userObj));
-        let accounts = [];
+      function getSavedAccounts() {
         try {
           const parsed = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
-          if (Array.isArray(parsed)) accounts = parsed;
-        } catch {}
-        const key = (userObj.email || userObj.name || "").trim().toLowerCase();
-        const filtered = accounts.filter(
-          a => (a.email || a.name || "").trim().toLowerCase() !== key
-        );
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function completeGateSignIn(userObj) {
+        sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(userObj));
+        const accounts = getSavedAccounts();
+        const key = (userObj.email || "").trim().toLowerCase();
+        const filtered = accounts.filter(a => (a.email || "").trim().toLowerCase() !== key);
         filtered.unshift(userObj);
         localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(filtered.slice(0, 8)));
 
@@ -617,70 +608,52 @@
         if (typeof syncAccessGate === "function") syncAccessGate();
       }
 
-      gateSignInNameBtn?.addEventListener("click", () => {
-        const enteredName = (gateNameInput?.value || "").trim();
-        if (!enteredName) {
-          setGateMsg("Enter your name to sign in, or tap Forgot name?.", true);
-          gateNameInput?.focus();
-          return;
-        }
-
-        let accounts = [];
-        try {
-          const parsed = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
-          if (Array.isArray(parsed)) accounts = parsed;
-        } catch {}
-
-        const matched = accounts.find(
-          a => (a.name || "").trim().toLowerCase() === enteredName.toLowerCase()
-        );
-
-        let custom = {};
-        try {
-          custom = JSON.parse(localStorage.getItem(CUSTOM_PROFILE_KEY) || "{}");
-        } catch {}
-        localStorage.setItem(
-          CUSTOM_PROFILE_KEY,
-          JSON.stringify({ ...custom, name: enteredName })
-        );
-
-        completeGateSignIn({
-          name: enteredName,
-          email: matched?.email || `${enteredName.toLowerCase().replace(/[^a-z0-9]+/g, ".")}@local.user`,
-          avatarDataUrl: matched?.avatarDataUrl || custom.avatarDataUrl || "",
-          verified: Boolean(matched?.verified)
-        });
-      });
-
       gateForgotNameBtn?.addEventListener("click", () => {
-        if (gateNameBox) gateNameBox.hidden = true;
-        if (gateForgotBox) gateForgotBox.hidden = false;
-        setGateMsg("Enter your email to receive a 6-digit code via Resend.");
-        gateForgotEmailInput?.focus();
-      });
-
-      gateBackToNameBtn?.addEventListener("click", () => {
-        if (gateForgotBox) gateForgotBox.hidden = true;
-        if (gateNameBox) gateNameBox.hidden = false;
-        if (gateVerifyCodeRow) gateVerifyCodeRow.hidden = true;
-        if (gateResendCodeBtn) gateResendCodeBtn.hidden = true;
-        setGateMsg("");
-        gateNameInput?.focus();
+        forgotNameMode = !forgotNameMode;
+        if (gateNameInput) {
+          gateNameInput.style.display = forgotNameMode ? "none" : "";
+          if (forgotNameMode) gateNameInput.value = "";
+        }
+        if (gateForgotNameBtn) {
+          gateForgotNameBtn.textContent = forgotNameMode
+            ? "Use name + email instead"
+            : "Forgot name? Recover with email";
+        }
+        setGateMsg(
+          forgotNameMode
+            ? "Enter your email to get a 6-digit security code (expires in 5 min)."
+            : "Enter your name and email to get a 6-digit security code (expires in 5 min)."
+        );
+        gateEmailInput?.focus();
       });
 
       async function sendSixDigitCode(btn, isResend) {
-        const email = (isResend ? (gatePendingEmail || gateForgotEmailInput?.value) : gateForgotEmailInput?.value || "").trim();
+        const email = (isResend ? (gatePendingEmail || gateEmailInput?.value) : gateEmailInput?.value || "")
+          .trim()
+          .toLowerCase();
+        const name = (gateNameInput?.value || "").trim();
+
         if (!email || !email.includes("@")) {
           setGateMsg("Enter a valid email address first.", true);
-          gateForgotEmailInput?.focus();
+          gateEmailInput?.focus();
           return;
+        }
+
+        if (!forgotNameMode && !name) {
+          const accounts = getSavedAccounts();
+          const byEmail = accounts.find(a => (a.email || "").trim().toLowerCase() === email);
+          if (!byEmail) {
+            setGateMsg("Enter your name (or tap Forgot name? to recover with email).", true);
+            gateNameInput?.focus();
+            return;
+          }
         }
 
         const prevLabel = btn?.textContent || "";
         if (gateSendCodeBtn) gateSendCodeBtn.disabled = true;
         if (gateResendCodeBtn) gateResendCodeBtn.disabled = true;
         if (btn) btn.textContent = isResend ? "Resending..." : "Sending...";
-        setGateMsg(isResend ? "Resending 6-digit code..." : "Sending 6-digit code...");
+        setGateMsg(isResend ? "Resending 6-digit security code..." : "Sending 6-digit security code...");
 
         try {
           const res = await fetch(`${VERIFY_ENDPOINT.replace(/\/+$/, "")}/send-code`, {
@@ -689,7 +662,6 @@
             body: JSON.stringify({
               email,
               sender: SENDER_EMAIL,
-              codeLength: 6,
               resend: isResend
             })
           });
@@ -704,8 +676,8 @@
           gateVerifyCodeInput?.focus();
           setGateMsg(
             isResend
-              ? `6-digit code resent to ${email}. Check inbox or spam.`
-              : `6-digit code sent to ${email}. Check inbox or spam.`
+              ? `6-digit security code resent to ${email} (expires in 5 min).`
+              : `6-digit security code sent to ${email} (expires in 5 min).`
           );
         } catch (err) {
           setGateMsg(err.message || "Failed to send 6-digit code.", true);
@@ -721,7 +693,7 @@
 
       gateConfirmCodeBtn?.addEventListener("click", async () => {
         const code = (gateVerifyCodeInput?.value || "").trim();
-        const email = (gatePendingEmail || gateForgotEmailInput?.value || "").trim();
+        const email = (gatePendingEmail || gateEmailInput?.value || "").trim().toLowerCase();
         if (!email || !code) {
           setGateMsg("Enter your email and the 6-digit code.", true);
           return;
@@ -743,19 +715,24 @@
             throw new Error(data?.error || "Invalid or expired 6-digit code.");
           }
 
-          const resolvedName = (data?.name || email.split("@")[0] || "User").trim();
+          const accounts = getSavedAccounts();
+          const matched = accounts.find(a => (a.email || "").trim().toLowerCase() === email);
+          const enteredName = (gateNameInput?.value || "").trim();
+          const finalName = enteredName || matched?.name || email.split("@")[0] || "User";
+
           let custom = {};
           try {
             custom = JSON.parse(localStorage.getItem(CUSTOM_PROFILE_KEY) || "{}");
           } catch {}
           localStorage.setItem(
             CUSTOM_PROFILE_KEY,
-            JSON.stringify({ ...custom, name: resolvedName })
+            JSON.stringify({ ...custom, name: finalName })
           );
 
           completeGateSignIn({
-            name: resolvedName,
+            name: finalName,
             email,
+            avatarDataUrl: matched?.avatarDataUrl || custom.avatarDataUrl || "",
             verified: true
           });
         } catch (err) {
@@ -763,7 +740,7 @@
         } finally {
           if (gateConfirmCodeBtn) {
             gateConfirmCodeBtn.disabled = false;
-            gateConfirmCodeBtn.textContent = "Verify";
+            gateConfirmCodeBtn.textContent = "Verify & Log in";
           }
         }
       });
