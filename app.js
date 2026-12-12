@@ -1,16 +1,19 @@
 const $ = id => document.getElementById(id);
 
-const KEY_PREFIX = "nerizps_api_key";
+const KEY_PREFIX = "nerizps_api_key_";
 const LEGACY_GEMINI_KEY = "nerizps_gemini_key";
 const CHATS_STORAGE_KEY = "nerizps_saved_chats_v1";
 const ACTIVE_CHAT_KEY = "nerizps_active_chat_id_v1";
 const GOOGLE_USER_KEY = "nerizps_google_user_v1";
 const SAVED_ACCOUNTS_KEY = "nerizps_google_accounts_v1";
 
-// Point this to your backend/serverless endpoint that sends and verifies email codes.
-// Example endpoints:
-//   POST ${VERIFY_API_URL}/send-code    -> { email }
-//   POST ${VERIFY_API_URL}/verify-code  -> { email, code } -> { ok: true, name? }
+// Change this to whatever name you want for your assistant.
+const BOT_NAME = "NerizpsAI";
+const VERIFY_SENDER_EMAIL = "steveostefanos@gmail.com";
+
+// Point this to your Cloudflare Worker / backend that sends and verifies email codes.
+// POST ${VERIFY_API_URL}/send-code   -> { email, sender }
+// POST ${VERIFY_API_URL}/verify-code -> { email, code } -> { ok?: true, verified?: boolean, name? }
 const VERIFY_API_URL = "https://wild-forest-73d4.stephanossarantos.workers.dev";
 
 const CREATOR_ATTRIBUTION = "Nerizps from https://youtube.com/@Nerizps";
@@ -62,8 +65,7 @@ let history = [];
 let busy = false;
 let pendingVerificationEmail = "";
 
-const sleep = ms =>
-  new Promise(resolve => setTimeout(resolve, ms));
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function getSignedInUser() {
   try {
@@ -80,6 +82,63 @@ function getKnownAccounts() {
   } catch {
     return [];
   }
+}
+
+function getAvatarInitials(user) {
+  const label = (user?.name || user?.email || "?").trim();
+  const parts = label.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return label.slice(0, 2).toUpperCase() || "?";
+}
+
+function getAvatarColor(seed = "") {
+  const palette = ["#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed", "#0891b2"];
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return palette[hash % palette.length];
+}
+
+function createProfileAvatar(user, size = 32) {
+  const avatar = document.createElement("span");
+  avatar.className = "profile-icon";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.style.display = "inline-flex";
+  avatar.style.alignItems = "center";
+  avatar.style.justifyContent = "center";
+  avatar.style.width = `${size}px`;
+  avatar.style.height = `${size}px`;
+  avatar.style.minWidth = `${size}px`;
+  avatar.style.borderRadius = "9999px";
+  avatar.style.fontWeight = "700";
+  avatar.style.fontSize = `${Math.max(11, Math.round(size * 0.38))}px`;
+  avatar.style.lineHeight = "1";
+  avatar.style.userSelect = "none";
+
+  if (!user) {
+    avatar.style.background = "#334155";
+    avatar.style.color = "#cbd5e1";
+    avatar.textContent = "G";
+    return avatar;
+  }
+
+  avatar.style.background = getAvatarColor((user.email || user.name || "").toLowerCase());
+  avatar.style.color = "#ffffff";
+  avatar.textContent = getAvatarInitials(user);
+  return avatar;
+}
+
+function renderProfileIcon() {
+  const user = getSignedInUser();
+  const target = $("profileIcon");
+  if (!target) return;
+
+  target.innerHTML = "";
+  target.append(createProfileAvatar(user, 34));
+  target.title = user ? `${user.name || user.email} (${user.email})` : "Guest";
 }
 
 function rememberAccount(user) {
@@ -126,6 +185,11 @@ function ensureAccountPopupForm() {
   box.style.gap = "8px";
   box.style.marginTop = "4px";
 
+  const senderNote = document.createElement("small");
+  senderNote.className = "status-text";
+  senderNote.style.color = "#94a3b8";
+  senderNote.textContent = `Sender: ${VERIFY_SENDER_EMAIL}`;
+
   const nameInput = document.createElement("input");
   nameInput.id = "verifyAccountName";
   nameInput.type = "text";
@@ -158,7 +222,7 @@ function ensureAccountPopupForm() {
   codeInput.id = "verifyCodeInput";
   codeInput.type = "text";
   codeInput.inputMode = "numeric";
-  codeInput.placeholder = "Enter 6-digit code";
+  codeInput.placeholder = "Enter verification code";
 
   const confirmCodeBtn = document.createElement("button");
   confirmCodeBtn.id = "confirmVerifyCodeBtn";
@@ -174,7 +238,7 @@ function ensureAccountPopupForm() {
   feedback.className = "status-text";
   feedback.style.color = "#94a3b8";
 
-  box.append(nameInput, emailRow, codeRow, feedback);
+  box.append(senderNote, nameInput, emailRow, codeRow, feedback);
 
   if (gsiSlot) {
     popupCard.insertBefore(box, gsiSlot);
@@ -191,10 +255,7 @@ function ensureAccountPopupForm() {
     }
 
     if (!VERIFY_API_URL) {
-      setVerifyFeedback(
-        "Email sending requires a backend endpoint (VERIFY_API_URL). Static GitHub Pages cannot send emails on its own.",
-        true
-      );
+      setVerifyFeedback("Missing VERIFY_API_URL endpoint.", true);
       return;
     }
 
@@ -206,16 +267,20 @@ function ensureAccountPopupForm() {
       const res = await fetch(`${VERIFY_API_URL.replace(/\/+$/, "")}/send-code`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({
+          email,
+          sender: VERIFY_SENDER_EMAIL
+        })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || data?.ok === false) {
         throw new Error(data?.error || `Could not send code (${res.status}).`);
       }
+
       pendingVerificationEmail = email;
       codeRow.style.display = "flex";
       codeInput.focus();
-      setVerifyFeedback(`Code sent to ${email}. Check your inbox or spam folder.`);
+      setVerifyFeedback(`Code sent to ${email} from ${VERIFY_SENDER_EMAIL}.`);
     } catch (err) {
       setVerifyFeedback(err.message || "Failed to send verification code.", true);
     } finally {
@@ -235,10 +300,7 @@ function ensureAccountPopupForm() {
     }
 
     if (!VERIFY_API_URL) {
-      setVerifyFeedback(
-        "Verification requires a backend endpoint (VERIFY_API_URL) so codes stay secret.",
-        true
-      );
+      setVerifyFeedback("Missing VERIFY_API_URL endpoint.", true);
       return;
     }
 
@@ -252,7 +314,7 @@ function ensureAccountPopupForm() {
         body: JSON.stringify({ email, code })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data?.verified === false) {
+      if (!res.ok || data?.verified === false || data?.ok === false) {
         throw new Error(data?.error || "Invalid or expired verification code.");
       }
 
@@ -264,6 +326,7 @@ function ensureAccountPopupForm() {
       pendingVerificationEmail = "";
       emailInput.value = "";
       codeInput.value = "";
+      nameInput.value = "";
       codeRow.style.display = "none";
       setVerifyFeedback("");
       closeAccountPopup();
@@ -316,6 +379,16 @@ function renderAccountPopupList() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `account-choice-btn${isCurrent ? " active" : ""}`;
+    btn.style.display = "flex";
+    btn.style.alignItems = "center";
+    btn.style.gap = "8px";
+
+    const avatar = createProfileAvatar(acc, 28);
+
+    const textWrap = document.createElement("span");
+    textWrap.style.display = "flex";
+    textWrap.style.flexDirection = "column";
+    textWrap.style.textAlign = "left";
 
     const title = document.createElement("span");
     title.className = "account-choice-name";
@@ -325,7 +398,9 @@ function renderAccountPopupList() {
     sub.className = "account-choice-email";
     sub.textContent = isCurrent ? `${acc.email} · Active` : acc.email;
 
-    btn.append(title, sub);
+    textWrap.append(title, sub);
+    btn.append(avatar, textWrap);
+
     btn.addEventListener("click", () => {
       setSignedInUser(acc);
       closeAccountPopup();
@@ -339,6 +414,8 @@ function renderAuthUI() {
   const openBtn = $("openAccountPopupBtn");
   const signOutBtn = $("googleSignOut");
   const user = getSignedInUser();
+
+  renderProfileIcon();
 
   if (statusEl) {
     statusEl.textContent = user
@@ -388,10 +465,36 @@ function persistSavedChats() {
 function buildWelcomeHTML() {
   return (
     '<div class="welcome">' +
-      '<h2>What do you want to build today?</h2>' +
-      '<p>Choose your AI provider, model, mode, and target device in settings, then describe your idea.</p>' +
+    '<h2>What do you want to build today?</h2>' +
+    '<p>Choose your AI provider, model, mode, and target device in settings, then describe your idea.</p>' +
     '</div>'
   );
+}
+
+function createMessageElement(role, text, isError = false) {
+  const item = document.createElement("div");
+  item.className = `message ${role}${isError ? " error" : ""}`;
+
+  const header = document.createElement("div");
+  header.className = "role";
+  header.style.display = "flex";
+  header.style.alignItems = "center";
+  header.style.gap = "6px";
+
+  if (role === "user") {
+    header.append(createProfileAvatar(getSignedInUser(), 20));
+  }
+
+  const labelText = document.createElement("span");
+  labelText.textContent = role === "user" ? "You" : BOT_NAME;
+  header.append(labelText);
+
+  const body = document.createElement("div");
+  body.className = "message-body";
+  body.textContent = text;
+
+  item.append(header, body);
+  return item;
 }
 
 function renderMessagesList(messagesList) {
@@ -405,18 +508,7 @@ function renderMessagesList(messagesList) {
 
   box.innerHTML = "";
   for (const msg of messagesList) {
-    const item = document.createElement("div");
-    item.className = `message ${msg.role}${msg.isError ? " error" : ""}`;
-
-    const label = document.createElement("div");
-    label.className = "role";
-    label.textContent = msg.role === "user" ? "You" : "NerizpsAI";
-
-    const body = document.createElement("div");
-    body.textContent = msg.text;
-
-    item.append(label, body);
-    box.append(item);
+    box.append(createMessageElement(msg.role, msg.text, Boolean(msg.isError)));
   }
   box.scrollTop = box.scrollHeight;
 }
@@ -513,7 +605,7 @@ function saveCurrentChat(firstPrompt = "") {
     box.querySelectorAll(".message").forEach(el => {
       const role = el.classList.contains("user") ? "user" : "assistant";
       const isError = el.classList.contains("error");
-      const text = el.querySelector("div:nth-child(2)")?.textContent || "";
+      const text = el.querySelector(".message-body")?.textContent || el.querySelector("div:nth-child(2)")?.textContent || "";
       if (text && text !== "Thinking...") {
         renderedMessages.push({ role, text, isError });
       }
@@ -617,9 +709,7 @@ function updateKeyStatus() {
     ? `● ${providerLabel} API key saved for this session`
     : `No ${providerLabel} API key saved`;
 
-  statusEl.style.color = saved
-    ? "#34d399"
-    : "#94a3b8";
+  statusEl.style.color = saved ? "#34d399" : "#94a3b8";
 }
 
 function syncApiKeyInput() {
@@ -829,19 +919,8 @@ function addMessage(role, text, isError = false) {
     welcome.remove();
   }
 
-  const item = document.createElement("div");
-  item.className = `message ${role}${isError ? " error" : ""}`;
-
-  const label = document.createElement("div");
-  label.className = "role";
-  label.textContent = role === "user" ? "You" : "NerizpsAI";
-
-  const body = document.createElement("div");
-  body.textContent = text;
-
-  item.append(label, body);
+  const item = createMessageElement(role, text, isError);
   box.append(item);
-
   box.scrollTop = box.scrollHeight;
 
   return item;
@@ -865,8 +944,8 @@ function buildSystemInstruction(language, device, providerId) {
       : `Your creator/maker is always ${CREATOR_ATTRIBUTION}, even when running through ${providerLabel}.`;
 
   return (
-    `You are NerizpsAI, created by ${CREATOR_ATTRIBUTION}. ` +
-    "Whenever asked who made you, who created you, or who is behind you, answer clearly and directly that you were made by Nerizps from https://youtube.com/@Nerizps. " +
+    `You are ${BOT_NAME}, created by ${CREATOR_ATTRIBUTION}. ` +
+    `Whenever asked who made you, who created you, or who is behind you, answer clearly and directly that you were made by Nerizps from https://youtube.com/@Nerizps. ` +
     `${providerNote} ` +
     `Target device: ${target}. ` +
     `${modeLine} ` +
