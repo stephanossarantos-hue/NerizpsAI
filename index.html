@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 
-<body data-live-theme="aurora">
+<body data-live-theme="aurora" class="auth-locked">
   <div class="app-container">
 
     <!-- Animated Live Background Layer -->
@@ -18,440 +18,539 @@
       <span class="live-orb orb-3"></span>
     </div>
 
-    <!-- Header -->
-    <header class="top-header">
-      <div class="header-left">
-        <button
-          id="savedChatsToggle"
-          class="icon-btn chats-menu-btn"
-          type="button"
-          title="Saved Chats"
-          aria-label="Saved Chats"
-          aria-expanded="false"
-        >☰</button>
-
-        <div class="brand">
+    <!-- Entry Screen: Sign In / Log In Only (Everything Else Hidden Until Signed In) -->
+    <section id="googleGateScreen" class="google-gate-screen" aria-label="Sign in or log in">
+      <div class="google-gate-card">
+        <div class="brand google-gate-brand">
           <span class="badge">(C)AI</span>
           <h1>NerizpsAI</h1>
         </div>
+        <p class="google-gate-subtitle">Sign in or log in with your name to continue.</p>
+
+        <div id="gateLoginNameBox" class="gate-login-box">
+          <input
+            id="gateNameInput"
+            type="text"
+            maxlength="40"
+            placeholder="Enter your name..."
+            autocomplete="username"
+          />
+          <button id="gateSignInNameBtn" class="primary-btn gate-submit-btn" type="button">
+            Sign in / Log in
+          </button>
+          <button id="gateForgotNameBtn" class="gate-link-btn" type="button">
+            Forgot name?
+          </button>
+        </div>
+
+        <div id="gateForgotEmailBox" class="gate-login-box" hidden>
+          <input
+            id="gateForgotEmailInput"
+            type="email"
+            placeholder="Enter your email for 6-digit code..."
+            autocomplete="email"
+          />
+          <div class="key-row">
+            <button id="gateSendCodeBtn" class="primary-btn" type="button">
+              Send 6-digit code
+            </button>
+            <button id="gateResendCodeBtn" class="secondary-btn" type="button" hidden>
+              Resend
+            </button>
+          </div>
+
+          <div id="gateVerifyCodeRow" class="key-row" hidden>
+            <input
+              id="gateVerifyCodeInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="6-digit code"
+            />
+            <button id="gateConfirmCodeBtn" class="primary-btn" type="button">
+              Verify
+            </button>
+          </div>
+
+          <button id="gateBackToNameBtn" class="gate-link-btn" type="button">
+            Back to name sign in
+          </button>
+        </div>
+
+        <small id="gateAuthFeedback" class="status-text gate-feedback"></small>
       </div>
+    </section>
 
-      <button
-        id="clearChat"
-        class="icon-btn"
-        type="button"
-        title="New Chat"
-        aria-label="New Chat"
-      >+</button>
+    <!-- Main App Shell (Hidden until signed in) -->
+    <div id="mainAppShell" class="main-app-shell" hidden>
 
-      <!-- Top-left Saved Chats Dropdown -->
-      <div id="savedChatsMenu" class="saved-chats-menu" hidden>
-        <div class="saved-chats-menu-header">
-          <span>Saved Chats</span>
+      <!-- Header -->
+      <header class="top-header">
+        <div class="header-left">
           <button
-            id="saveChatBtn"
+            id="savedChatsToggle"
+            class="icon-btn chats-menu-btn"
+            type="button"
+            title="Saved Chats"
+            aria-label="Saved Chats"
+            aria-expanded="false"
+          >☰</button>
+
+          <div class="brand">
+            <span class="badge">(C)AI</span>
+            <h1>NerizpsAI</h1>
+          </div>
+        </div>
+
+        <button
+          id="clearChat"
+          class="icon-btn"
+          type="button"
+          title="New Chat"
+          aria-label="New Chat"
+        >+</button>
+
+        <!-- Top-left Saved Chats Dropdown -->
+        <div id="savedChatsMenu" class="saved-chats-menu" hidden>
+          <div class="saved-chats-menu-header">
+            <span>Saved Chats</span>
+            <button
+              id="saveChatBtn"
+              class="secondary-btn"
+              type="button"
+            >Save current</button>
+          </div>
+          <div id="savedChatsList" class="saved-chats-list"></div>
+        </div>
+      </header>
+
+      <!-- AI Chat View -->
+      <main id="chat-container" class="chat-container">
+        <div id="messages" class="messages">
+          <div class="welcome">
+            <h2>What do you want to build today?</h2>
+            <p>Choose your AI provider, model, mode, and target device in settings, then describe your idea.</p>
+          </div>
+        </div>
+      </main>
+
+      <!-- Full-Screen Friends & Talk View (Replaces AI Chat when Friends tab is active) -->
+      <section id="friends-view" class="friends-view hidden" aria-label="Friends and Talk">
+        <div class="friends-view-header">
+          <div>
+            <h2>Friends &amp; Talk</h2>
+            <small id="friendStatusNote" class="status-text">
+              Add a friend, then tap Talk to chat
+            </small>
+          </div>
+          <button
+            id="backToAiChatBtn"
             class="secondary-btn"
             type="button"
-          >Save current</button>
+          >Back to AI Chat</button>
         </div>
-        <div id="savedChatsList" class="saved-chats-list"></div>
-      </div>
-    </header>
 
-    <!-- Chat -->
-    <main id="chat-container" class="chat-container">
-      <div id="messages" class="messages">
-        <div class="welcome">
-          <h2>What do you want to build today?</h2>
-          <p>Choose your AI provider, model, mode, and target device in settings, then describe your idea.</p>
+        <div class="friends-view-body">
+          <div class="setting-group">
+            <label for="addFriendInput">Add Friend</label>
+            <div class="key-row">
+              <input
+                id="addFriendInput"
+                type="text"
+                maxlength="60"
+                placeholder="Friend name or email..."
+              />
+              <button
+                id="addFriendBtn"
+                class="primary-btn"
+                type="button"
+              >Add Friend</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label>Your Friends</label>
+            <div id="friendsList" class="friends-list"></div>
+          </div>
+
+          <div id="friendTalkBox" class="friend-talk-box" hidden>
+            <div class="friend-talk-header">
+              <strong id="friendTalkTitle">Talk</strong>
+              <button
+                id="closeFriendTalkBtn"
+                class="secondary-btn friend-talk-close"
+                type="button"
+              >Back to list</button>
+            </div>
+
+            <div id="friendTalkMessages" class="friend-talk-messages"></div>
+
+            <form id="friendTalkForm" class="key-row">
+              <input
+                id="friendTalkInput"
+                type="text"
+                placeholder="Write a message..."
+                autocomplete="off"
+              />
+              <button
+                id="friendTalkSendBtn"
+                class="primary-btn"
+                type="submit"
+              >Talk</button>
+            </form>
+          </div>
         </div>
-      </div>
-    </main>
+      </section>
 
-    <!-- Bottom Dock -->
-    <div class="bottom-dock">
+      <!-- Bottom Dock -->
+      <div class="bottom-dock">
 
-      <form id="chatForm" class="input-wrapper">
-        <textarea
-          id="prompt"
-          rows="1"
-          placeholder="Message NerizpsAI..."
-          aria-label="Message NerizpsAI"
-        ></textarea>
+        <form id="chatForm" class="input-wrapper">
+          <textarea
+            id="prompt"
+            rows="1"
+            placeholder="Message NerizpsAI..."
+            aria-label="Message NerizpsAI"
+          ></textarea>
 
-        <button
-          id="send"
-          class="send-btn"
-          type="submit"
-          aria-label="Send"
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+          <button
+            id="send"
+            class="send-btn"
+            type="submit"
+            aria-label="Send"
           >
-            <line x1="12" y1="19" x2="12" y2="5"></line>
-            <polyline points="5 12 12 5 19 12"></polyline>
-          </svg>
-        </button>
-      </form>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </button>
+        </form>
 
-      <!-- Navigation (Chat | Friends | Your Profile | API & Settings) -->
-      <nav class="bottom-nav">
+        <!-- Navigation (AI Chat | Friends | Your Profile | API & Settings) -->
+        <nav class="bottom-nav">
 
-        <button class="nav-tab active" data-target="chat" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span>Chat</span>
-        </button>
+          <button class="nav-tab active" data-target="chat" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>AI Chat</span>
+          </button>
 
-        <button class="nav-tab" data-target="friends-drawer" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-          <span>Friends</span>
-        </button>
+          <button class="nav-tab" data-target="friends-view" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Friends</span>
+          </button>
 
-        <button class="nav-tab nav-profile-tab" data-target="profile-drawer" type="button">
-          <span id="navProfileIcon" class="nav-profile-icon"></span>
-          <span>Your Profile</span>
-        </button>
+          <button class="nav-tab nav-profile-tab" data-target="profile-drawer" type="button">
+            <span id="navProfileIcon" class="nav-profile-icon"></span>
+            <span>Your Profile</span>
+          </button>
 
-        <button class="nav-tab" data-target="settings-drawer" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          <span>API &amp; Settings</span>
-        </button>
+          <button class="nav-tab" data-target="settings-drawer" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>API &amp; Settings</span>
+          </button>
 
-      </nav>
-    </div>
-
-    <!-- Friends & Talk Drawer -->
-    <div id="friends-drawer" class="settings-drawer hidden" role="dialog" aria-label="Friends and Talk">
-      <div class="drawer-header">
-        <h3>Friends &amp; Talk</h3>
-        <button
-          id="close-friends-drawer"
-          class="close-btn"
-          type="button"
-          aria-label="Close friends"
-        >&times;</button>
+        </nav>
       </div>
 
-      <div class="drawer-content">
-        <div class="setting-group">
-          <label for="addFriendInput">Add Friend</label>
-          <div class="key-row">
-            <input
-              id="addFriendInput"
-              type="text"
-              maxlength="60"
-              placeholder="Friend name or email..."
-            />
-            <button
-              id="addFriendBtn"
-              class="primary-btn"
-              type="button"
-            >Add Friend</button>
-          </div>
-          <small id="friendStatusNote" class="status-text">
-            Add a friend, then tap Talk to chat
-          </small>
+      <!-- Your Profile Drawer -->
+      <div id="profile-drawer" class="settings-drawer hidden" role="dialog" aria-label="Your Profile">
+        <div class="drawer-header">
+          <h3>Your Profile</h3>
+          <button
+            id="close-profile-drawer"
+            class="close-btn"
+            type="button"
+            aria-label="Close profile"
+          >&times;</button>
         </div>
 
-        <div class="setting-group">
-          <label>Your Friends</label>
-          <div id="friendsList" class="friends-list"></div>
-        </div>
-
-        <div id="friendTalkBox" class="friend-talk-box" hidden>
-          <div class="friend-talk-header">
-            <strong id="friendTalkTitle">Talk</strong>
-            <button
-              id="closeFriendTalkBtn"
-              class="secondary-btn friend-talk-close"
-              type="button"
-            >Back to list</button>
-          </div>
-
-          <div id="friendTalkMessages" class="friend-talk-messages"></div>
-
-          <form id="friendTalkForm" class="key-row">
-            <input
-              id="friendTalkInput"
-              type="text"
-              placeholder="Write a message..."
-              autocomplete="off"
-            />
-            <button
-              id="friendTalkSendBtn"
-              class="primary-btn"
-              type="submit"
-            >Talk</button>
-          </form>
-        </div>
-      </div>
-    </div>
-
-    <!-- Your Profile Drawer -->
-    <div id="profile-drawer" class="settings-drawer hidden" role="dialog" aria-label="Your Profile">
-      <div class="drawer-header">
-        <h3>Your Profile</h3>
-        <button
-          id="close-profile-drawer"
-          class="close-btn"
-          type="button"
-          aria-label="Close profile"
-        >&times;</button>
-      </div>
-
-      <div class="drawer-content">
-        <div class="profile-hero-card">
-          <div class="profile-avatar-stage">
-            <span id="profileLargeIcon"></span>
-            <label for="profilePhotoInput" class="avatar-edit-badge" title="Choose photo from gallery">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                <circle cx="12" cy="13" r="4"></circle>
-              </svg>
-            </label>
-          </div>
-          <div class="profile-hero-meta">
-            <strong id="profileDisplayNameTitle">Guest</strong>
-            <small id="profileDisplayEmailSub">Not signed in</small>
-          </div>
-        </div>
-
-        <div class="setting-group">
-          <label>Profile Picture</label>
-          <input
-            id="profilePhotoInput"
-            type="file"
-            accept="image/*"
-            class="visually-hidden-file"
-          />
-          <div class="gallery-picker-card">
-            <label for="profilePhotoInput" class="gallery-upload-btn">
-              <span class="gallery-icon-pill">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
-                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                  <polyline points="21 15 16 10 5 21"></polyline>
+        <div class="drawer-content">
+          <div class="profile-hero-card">
+            <div class="profile-avatar-stage">
+              <span id="profileLargeIcon"></span>
+              <label for="profilePhotoInput" class="avatar-edit-badge" title="Choose photo from gallery">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
                 </svg>
-              </span>
-              <span class="gallery-btn-text">
-                <strong>Choose from Gallery</strong>
-                <small>PNG, JPG, WebP · Auto-cropped square</small>
-              </span>
-            </label>
-
-            <button
-              id="removeProfilePhotoBtn"
-              type="button"
-              class="gallery-remove-btn"
-              hidden
-            >Remove</button>
+              </label>
+            </div>
+            <div class="profile-hero-meta">
+              <strong id="profileDisplayNameTitle">Guest</strong>
+              <small id="profileDisplayEmailSub">Not signed in</small>
+            </div>
           </div>
-        </div>
-
-        <div class="setting-group">
-          <label for="profileNameInput">Display Name</label>
-          <div class="key-row">
-            <input
-              id="profileNameInput"
-              type="text"
-              maxlength="32"
-              placeholder="Enter your display name..."
-            />
-            <button
-              id="saveProfileBtn"
-              class="primary-btn"
-              type="button"
-            >Save</button>
-          </div>
-          <small id="profileSaveFeedback" class="status-text">
-            Customize how your name and icon appear in chat
-          </small>
-        </div>
-
-        <div class="setting-group">
-          <label>Verified Email Account</label>
-          <div class="auth-row">
-            <button
-              id="profileSwitchAccountBtn"
-              class="secondary-btn"
-              type="button"
-            >Verify / Switch email</button>
-            <button
-              id="profileSignOutBtn"
-              class="secondary-btn"
-              type="button"
-              hidden
-            >Sign out</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Settings Drawer -->
-    <div id="settings-drawer" class="settings-drawer hidden">
-
-      <div class="drawer-header">
-        <h3>Configuration</h3>
-
-        <button
-          id="close-drawer"
-          class="close-btn"
-          type="button"
-          aria-label="Close settings"
-        >&times;</button>
-      </div>
-
-      <div class="drawer-content">
-
-        <div class="setting-group">
-          <label for="liveThemeSelect">Live Chat Theme</label>
-          <select id="liveThemeSelect">
-            <option value="aurora" selected>Live Aurora (Blue &amp; Violet)</option>
-            <option value="sunset">Live Neon Sunset (Coral &amp; Amber)</option>
-            <option value="emerald">Live Emerald Matrix (Teal &amp; Mint)</option>
-            <option value="ocean">Live Deep Ocean (Cyan &amp; Indigo)</option>
-            <option value="none">Minimal Pure Black</option>
-          </select>
-        </div>
-
-        <div class="setting-group">
-          <label>Account</label>
-          <div class="auth-row">
-            <span id="profileIcon"></span>
-            <button
-              id="openAccountPopupBtn"
-              class="secondary-btn"
-              type="button"
-            >Choose account</button>
-            <button
-              id="googleSignOut"
-              class="secondary-btn"
-              type="button"
-              hidden
-            >Sign out</button>
-          </div>
-          <small id="authStatus" class="status-text">Not signed in</small>
-        </div>
-
-        <div class="setting-group">
-          <label for="provider">AI Provider</label>
-
-          <select id="provider" name="provider">
-            <option value="gemini" selected>Gemini</option>
-            <option value="groq">Groq</option>
-            <option value="grok">Grok (xAI)</option>
-            <option value="openai">OpenAI</option>
-          </select>
-        </div>
-
-        <div class="setting-group">
-          <label for="apiKey">Enter your API key</label>
-
-          <div class="key-row">
-            <input
-              type="password"
-              id="apiKey"
-              placeholder="Paste your API key..."
-              autocomplete="off"
-            />
-
-            <button
-              id="toggleKey"
-              class="secondary-btn"
-              type="button"
-              aria-label="Show API key"
-            >👁</button>
-
-            <button
-              id="saveKey"
-              class="primary-btn"
-              type="button"
-            >Save</button>
-          </div>
-
-          <small id="keyStatus" class="status-text">
-            No API key saved
-          </small>
-        </div>
-
-        <div class="setting-group">
-          <label for="model">AI Model</label>
-
-          <select id="model" name="model">
-            <optgroup label="Gemini">
-              <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash</option>
-              <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
-              <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
-            </optgroup>
-            <optgroup label="Groq">
-              <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile</option>
-              <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant</option>
-              <option value="openai/gpt-oss-120b">GPT OSS 120B</option>
-            </optgroup>
-            <optgroup label="Grok (xAI)">
-              <option value="grok-3-mini">Grok 3 Mini</option>
-              <option value="grok-3">Grok 3</option>
-            </optgroup>
-            <optgroup label="OpenAI">
-              <option value="gpt-4o-mini">GPT-4o mini</option>
-              <option value="gpt-4.1-mini">GPT-4.1 mini</option>
-              <option value="gpt-4o">GPT-4o</option>
-            </optgroup>
-          </select>
-
-          <small id="modelHint" class="status-text">
-            Select a provider and model to match your API key
-          </small>
-        </div>
-
-        <div class="setting-row">
 
           <div class="setting-group">
-            <label for="language">Mode / Language</label>
+            <label>Profile Picture</label>
+            <input
+              id="profilePhotoInput"
+              type="file"
+              accept="image/*"
+              class="visually-hidden-file"
+            />
+            <div class="gallery-picker-card">
+              <label for="profilePhotoInput" class="gallery-upload-btn">
+                <span class="gallery-icon-pill">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                </span>
+                <span class="gallery-btn-text">
+                  <strong>Choose from Gallery</strong>
+                  <small>PNG, JPG, WebP · Auto-cropped square</small>
+                </span>
+              </label>
 
-            <select id="language">
-              <option value="Original" selected>Original</option>
-              <option value="Roblox Luau">Roblox Luau</option>
-              <option value="HTML / CSS / JS">HTML / CSS / JS</option>
+              <button
+                id="removeProfilePhotoBtn"
+                type="button"
+                class="gallery-remove-btn"
+                hidden
+              >Remove</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label for="profileNameInput">Display Name</label>
+            <div class="key-row">
+              <input
+                id="profileNameInput"
+                type="text"
+                maxlength="32"
+                placeholder="Enter your display name..."
+              />
+              <button
+                id="saveProfileBtn"
+                class="primary-btn"
+                type="button"
+              >Save</button>
+            </div>
+            <small id="profileSaveFeedback" class="status-text">
+              Customize how your name and icon appear in chat
+            </small>
+          </div>
+
+          <div class="setting-group">
+            <label>Verified Email Account</label>
+            <div class="auth-row">
+              <button
+                id="profileSwitchAccountBtn"
+                class="secondary-btn"
+                type="button"
+              >Verify / Switch email</button>
+              <button
+                id="profileSignOutBtn"
+                class="secondary-btn"
+                type="button"
+                hidden
+              >Sign out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Drawer -->
+      <div id="settings-drawer" class="settings-drawer hidden">
+
+        <div class="drawer-header">
+          <h3>Configuration</h3>
+
+          <button
+            id="close-drawer"
+            class="close-btn"
+            type="button"
+            aria-label="Close settings"
+          >&times;</button>
+        </div>
+
+        <div class="drawer-content">
+
+          <div class="setting-group">
+            <label for="liveThemeSelect">Live Chat Theme</label>
+            <select id="liveThemeSelect">
+              <option value="aurora" selected>Live Aurora (Blue &amp; Violet)</option>
+              <option value="sunset">Live Neon Sunset (Coral &amp; Amber)</option>
+              <option value="emerald">Live Emerald Matrix (Teal &amp; Mint)</option>
+              <option value="ocean">Live Deep Ocean (Cyan &amp; Indigo)</option>
+              <option value="none">Minimal Pure Black</option>
             </select>
           </div>
 
           <div class="setting-group">
-            <label for="device">Target</label>
+            <label>Account</label>
+            <div class="auth-row">
+              <span id="profileIcon"></span>
+              <button
+                id="openAccountPopupBtn"
+                class="secondary-btn"
+                type="button"
+              >Choose account</button>
+              <button
+                id="googleSignOut"
+                class="secondary-btn"
+                type="button"
+                hidden
+              >Sign out</button>
+            </div>
+            <small id="authStatus" class="status-text">Not signed in</small>
+          </div>
 
-            <select id="device">
-              <option value="Mobile / Laptop / PC" selected>Mobile / Laptop / PC</option>
-              <option value="Laptop / PC">Laptop / PC</option>
-              <option value="Mobile">Mobile</option>
+          <div class="setting-group">
+            <label for="provider">AI Provider</label>
+
+            <select id="provider" name="provider">
+              <option value="gemini" selected>Gemini</option>
+              <option value="groq">Groq</option>
+              <option value="grok">Grok (xAI)</option>
+              <option value="openai">OpenAI</option>
             </select>
           </div>
 
+          <div class="setting-group">
+            <label for="apiKey">Enter your API key</label>
+
+            <div class="key-row">
+              <input
+                type="password"
+                id="apiKey"
+                placeholder="Paste your API key..."
+                autocomplete="off"
+              />
+
+              <button
+                id="toggleKey"
+                class="secondary-btn"
+                type="button"
+                aria-label="Show API key"
+              >👁</button>
+
+              <button
+                id="saveKey"
+                class="primary-btn"
+                type="button"
+              >Save</button>
+            </div>
+
+            <small id="keyStatus" class="status-text">
+              No API key saved
+            </small>
+          </div>
+
+          <div class="setting-group">
+            <label for="model">AI Model</label>
+
+            <select id="model" name="model">
+              <optgroup label="Gemini">
+                <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash</option>
+                <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+              </optgroup>
+              <optgroup label="Groq">
+                <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile</option>
+                <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant</option>
+                <option value="openai/gpt-oss-120b">GPT OSS 120B</option>
+              </optgroup>
+              <optgroup label="Grok (xAI)">
+                <option value="grok-3-mini">Grok 3 Mini</option>
+                <option value="grok-3">Grok 3</option>
+              </optgroup>
+              <optgroup label="OpenAI">
+                <option value="gpt-4o-mini">GPT-4o mini</option>
+                <option value="gpt-4.1-mini">GPT-4.1 mini</option>
+                <option value="gpt-4o">GPT-4o</option>
+              </optgroup>
+            </select>
+
+            <small id="modelHint" class="status-text">
+              Select a provider and model to match your API key
+            </small>
+          </div>
+
+          <div class="setting-row">
+
+            <div class="setting-group">
+              <label for="language">Mode / Language</label>
+
+              <select id="language">
+                <option value="Original" selected>Original</option>
+                <option value="Roblox Luau">Roblox Luau</option>
+                <option value="HTML / CSS / JS">HTML / CSS / JS</option>
+              </select>
+            </div>
+
+            <div class="setting-group">
+              <label for="device">Target</label>
+
+              <select id="device">
+                <option value="Mobile / Laptop / PC" selected>Mobile / Laptop / PC</option>
+                <option value="Laptop / PC">Laptop / PC</option>
+                <option value="Mobile">Mobile</option>
+              </select>
+            </div>
+
+          </div>
         </div>
       </div>
+
+      <!-- API Key Confirmation -->
+      <div
+        id="keyConfirm"
+        class="key-confirm"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="key-confirm-title"
+      >
+        <div class="key-confirm-content">
+
+          <h3 id="key-confirm-title">Show API key?</h3>
+
+          <p>Your API key will be visible on this screen.</p>
+
+          <button
+            id="confirmShowKey"
+            class="primary-btn"
+            type="button"
+          >Show key</button>
+
+          <button
+            id="confirmHideKey"
+            class="secondary-btn"
+            type="button"
+          >Keep hidden</button>
+
+        </div>
+      </div>
+
     </div>
 
-    <!-- Bottom Mini Pop-up for Choosing an Account -->
+    <!-- Bottom Mini Pop-up for Choosing / Verifying an Account -->
     <div id="accountPopup" class="bottom-popup-backdrop" hidden>
       <div class="bottom-mini-popup" role="dialog" aria-modal="true" aria-labelledby="accountPopupTitle">
         <div class="bottom-mini-popup-header">
-          <h3 id="accountPopupTitle">Choose an account</h3>
+          <h3 id="accountPopupTitle">Sign in / Verify Email</h3>
           <button
             id="closeAccountPopup"
             class="close-btn"
@@ -464,96 +563,293 @@
       </div>
     </div>
 
-    <!-- API Key Confirmation -->
-    <div
-      id="keyConfirm"
-      class="key-confirm"
-      hidden
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="key-confirm-title"
-    >
-      <div class="key-confirm-content">
-
-        <h3 id="key-confirm-title">Show API key?</h3>
-
-        <p>Your API key will be visible on this screen.</p>
-
-        <button
-          id="confirmShowKey"
-          class="primary-btn"
-          type="button"
-        >Show key</button>
-
-        <button
-          id="confirmHideKey"
-          class="secondary-btn"
-          type="button"
-        >Keep hidden</button>
-
-      </div>
-    </div>
-
   </div>
 
   <!-- Main JavaScript -->
   <script src="app.js"></script>
 
-  <!-- Navigation & Swipe-Back JavaScript -->
+  <!-- Gate, View Switching & Swipe-Back JavaScript -->
   <script>
     (function () {
+      const VERIFY_ENDPOINT = "https://wild-forest-73d4.stephanossarantos.workers.dev";
+      const SENDER_EMAIL = "steveostefanos@gmail.com";
+      const ACCOUNTS_KEY = "nerizps_google_accounts_v1";
+      const CUSTOM_PROFILE_KEY = "nerizps_profile_custom_v1";
+      const SESSION_USER_KEY = "nerizps_google_user_v1";
+
+      const gateNameBox = document.getElementById("gateLoginNameBox");
+      const gateForgotBox = document.getElementById("gateForgotEmailBox");
+      const gateNameInput = document.getElementById("gateNameInput");
+      const gateSignInNameBtn = document.getElementById("gateSignInNameBtn");
+      const gateForgotNameBtn = document.getElementById("gateForgotNameBtn");
+      const gateForgotEmailInput = document.getElementById("gateForgotEmailInput");
+      const gateSendCodeBtn = document.getElementById("gateSendCodeBtn");
+      const gateResendCodeBtn = document.getElementById("gateResendCodeBtn");
+      const gateVerifyCodeRow = document.getElementById("gateVerifyCodeRow");
+      const gateVerifyCodeInput = document.getElementById("gateVerifyCodeInput");
+      const gateConfirmCodeBtn = document.getElementById("gateConfirmCodeBtn");
+      const gateBackToNameBtn = document.getElementById("gateBackToNameBtn");
+      const gateFeedback = document.getElementById("gateAuthFeedback");
+
+      let gatePendingEmail = "";
+
+      function setGateMsg(msg, isErr = false) {
+        if (!gateFeedback) return;
+        gateFeedback.textContent = msg;
+        gateFeedback.style.color = isErr ? "#ff6961" : "#34d399";
+      }
+
+      function completeGateSignIn(userObj) {
+        sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(userObj));
+        let accounts = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
+          if (Array.isArray(parsed)) accounts = parsed;
+        } catch {}
+        const key = (userObj.email || userObj.name || "").trim().toLowerCase();
+        const filtered = accounts.filter(
+          a => (a.email || a.name || "").trim().toLowerCase() !== key
+        );
+        filtered.unshift(userObj);
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(filtered.slice(0, 8)));
+
+        if (typeof renderAuthUI === "function") renderAuthUI();
+        if (typeof syncAccessGate === "function") syncAccessGate();
+      }
+
+      gateSignInNameBtn?.addEventListener("click", () => {
+        const enteredName = (gateNameInput?.value || "").trim();
+        if (!enteredName) {
+          setGateMsg("Enter your name to sign in, or tap Forgot name?.", true);
+          gateNameInput?.focus();
+          return;
+        }
+
+        let accounts = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
+          if (Array.isArray(parsed)) accounts = parsed;
+        } catch {}
+
+        const matched = accounts.find(
+          a => (a.name || "").trim().toLowerCase() === enteredName.toLowerCase()
+        );
+
+        let custom = {};
+        try {
+          custom = JSON.parse(localStorage.getItem(CUSTOM_PROFILE_KEY) || "{}");
+        } catch {}
+        localStorage.setItem(
+          CUSTOM_PROFILE_KEY,
+          JSON.stringify({ ...custom, name: enteredName })
+        );
+
+        completeGateSignIn({
+          name: enteredName,
+          email: matched?.email || `${enteredName.toLowerCase().replace(/[^a-z0-9]+/g, ".")}@local.user`,
+          avatarDataUrl: matched?.avatarDataUrl || custom.avatarDataUrl || "",
+          verified: Boolean(matched?.verified)
+        });
+      });
+
+      gateForgotNameBtn?.addEventListener("click", () => {
+        if (gateNameBox) gateNameBox.hidden = true;
+        if (gateForgotBox) gateForgotBox.hidden = false;
+        setGateMsg("Enter your email to receive a 6-digit code via Resend.");
+        gateForgotEmailInput?.focus();
+      });
+
+      gateBackToNameBtn?.addEventListener("click", () => {
+        if (gateForgotBox) gateForgotBox.hidden = true;
+        if (gateNameBox) gateNameBox.hidden = false;
+        if (gateVerifyCodeRow) gateVerifyCodeRow.hidden = true;
+        if (gateResendCodeBtn) gateResendCodeBtn.hidden = true;
+        setGateMsg("");
+        gateNameInput?.focus();
+      });
+
+      async function sendSixDigitCode(btn, isResend) {
+        const email = (isResend ? (gatePendingEmail || gateForgotEmailInput?.value) : gateForgotEmailInput?.value || "").trim();
+        if (!email || !email.includes("@")) {
+          setGateMsg("Enter a valid email address first.", true);
+          gateForgotEmailInput?.focus();
+          return;
+        }
+
+        const prevLabel = btn?.textContent || "";
+        if (gateSendCodeBtn) gateSendCodeBtn.disabled = true;
+        if (gateResendCodeBtn) gateResendCodeBtn.disabled = true;
+        if (btn) btn.textContent = isResend ? "Resending..." : "Sending...";
+        setGateMsg(isResend ? "Resending 6-digit code..." : "Sending 6-digit code...");
+
+        try {
+          const res = await fetch(`${VERIFY_ENDPOINT.replace(/\/+$/, "")}/send-code`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email,
+              sender: SENDER_EMAIL,
+              codeLength: 6,
+              resend: isResend
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data?.ok === false) {
+            throw new Error(data?.error || `Could not send code (${res.status}).`);
+          }
+
+          gatePendingEmail = email;
+          if (gateVerifyCodeRow) gateVerifyCodeRow.hidden = false;
+          if (gateResendCodeBtn) gateResendCodeBtn.hidden = false;
+          gateVerifyCodeInput?.focus();
+          setGateMsg(
+            isResend
+              ? `6-digit code resent to ${email}. Check inbox or spam.`
+              : `6-digit code sent to ${email}. Check inbox or spam.`
+          );
+        } catch (err) {
+          setGateMsg(err.message || "Failed to send 6-digit code.", true);
+        } finally {
+          if (gateSendCodeBtn) gateSendCodeBtn.disabled = false;
+          if (gateResendCodeBtn) gateResendCodeBtn.disabled = false;
+          if (btn) btn.textContent = prevLabel;
+        }
+      }
+
+      gateSendCodeBtn?.addEventListener("click", () => sendSixDigitCode(gateSendCodeBtn, false));
+      gateResendCodeBtn?.addEventListener("click", () => sendSixDigitCode(gateResendCodeBtn, true));
+
+      gateConfirmCodeBtn?.addEventListener("click", async () => {
+        const code = (gateVerifyCodeInput?.value || "").trim();
+        const email = (gatePendingEmail || gateForgotEmailInput?.value || "").trim();
+        if (!email || !code) {
+          setGateMsg("Enter your email and the 6-digit code.", true);
+          return;
+        }
+
+        if (gateConfirmCodeBtn) {
+          gateConfirmCodeBtn.disabled = true;
+          gateConfirmCodeBtn.textContent = "Checking...";
+        }
+
+        try {
+          const res = await fetch(`${VERIFY_ENDPOINT.replace(/\/+$/, "")}/verify-code`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, code })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data?.verified === false || data?.ok === false) {
+            throw new Error(data?.error || "Invalid or expired 6-digit code.");
+          }
+
+          const resolvedName = (data?.name || email.split("@")[0] || "User").trim();
+          let custom = {};
+          try {
+            custom = JSON.parse(localStorage.getItem(CUSTOM_PROFILE_KEY) || "{}");
+          } catch {}
+          localStorage.setItem(
+            CUSTOM_PROFILE_KEY,
+            JSON.stringify({ ...custom, name: resolvedName })
+          );
+
+          completeGateSignIn({
+            name: resolvedName,
+            email,
+            verified: true
+          });
+        } catch (err) {
+          setGateMsg(err.message || "Verification failed.", true);
+        } finally {
+          if (gateConfirmCodeBtn) {
+            gateConfirmCodeBtn.disabled = false;
+            gateConfirmCodeBtn.textContent = "Verify";
+          }
+        }
+      });
+
       const navTabs = document.querySelectorAll(".nav-tab");
       const settingsDrawer = document.getElementById("settings-drawer");
       const profileDrawer = document.getElementById("profile-drawer");
-      const friendsDrawer = document.getElementById("friends-drawer");
-      const drawers = [settingsDrawer, profileDrawer, friendsDrawer].filter(Boolean);
+      const drawers = [settingsDrawer, profileDrawer].filter(Boolean);
+      const chatContainer = document.getElementById("chat-container");
+      const friendsView = document.getElementById("friends-view");
+      const chatForm = document.getElementById("chatForm");
+      const clearChatBtn = document.getElementById("clearChat");
+      const savedChatsToggle = document.getElementById("savedChatsToggle");
+      const savedChatsMenu = document.getElementById("savedChatsMenu");
+      const backToAiChatBtn = document.getElementById("backToAiChatBtn");
 
-      function setActiveTab(target) {
+      let currentMainView = "chat";
+
+      function closeDrawers() {
+        drawers.forEach(d => d.classList.add("hidden"));
+      }
+
+      function syncNavActive() {
+        const openDrawer = drawers.find(d => !d.classList.contains("hidden"));
+        const activeKey = openDrawer ? openDrawer.id : currentMainView;
         navTabs.forEach(item => {
-          item.classList.toggle("active", item.dataset.target === target);
+          item.classList.toggle("active", item.dataset.target === activeKey);
         });
       }
 
-      function closeAllDrawers() {
-        drawers.forEach(drawer => drawer.classList.add("hidden"));
-        setActiveTab("chat");
+      function showMainView(viewName) {
+        currentMainView = viewName === "friends-view" ? "friends-view" : "chat";
+        const isFriends = currentMainView === "friends-view";
+
+        if (chatContainer) chatContainer.classList.toggle("hidden", isFriends);
+        if (friendsView) friendsView.classList.toggle("hidden", !isFriends);
+        if (chatForm) chatForm.classList.toggle("hidden", isFriends);
+        if (clearChatBtn) clearChatBtn.classList.toggle("hidden", isFriends);
+        if (savedChatsToggle) savedChatsToggle.classList.toggle("hidden", isFriends);
+        if (isFriends && savedChatsMenu) savedChatsMenu.hidden = true;
+
+        closeDrawers();
+        syncNavActive();
       }
 
-      function openDrawer(target) {
-        setActiveTab(target);
-        drawers.forEach(drawer => {
-          if (drawer.id === target) {
-            drawer.classList.remove("hidden");
-          } else {
-            drawer.classList.add("hidden");
-          }
-        });
-      }
+      window.nerizpsSwitchMainView = showMainView;
 
       navTabs.forEach(tab => {
         tab.addEventListener("click", () => {
           const target = tab.dataset.target;
-          if (target === "chat") {
-            closeAllDrawers();
+          if (target === "chat" || target === "friends-view") {
+            showMainView(target);
             return;
           }
-          const targetEl = document.getElementById(target);
-          if (targetEl && !targetEl.classList.contains("hidden")) {
-            closeAllDrawers();
-          } else {
-            openDrawer(target);
+
+          const targetDrawer = document.getElementById(target);
+          if (targetDrawer) {
+            const wasOpen = !targetDrawer.classList.contains("hidden");
+            closeDrawers();
+            if (!wasOpen) {
+              targetDrawer.classList.remove("hidden");
+            }
+            syncNavActive();
           }
         });
       });
 
+      if (backToAiChatBtn) {
+        backToAiChatBtn.addEventListener("click", () => showMainView("chat"));
+      }
+
       const closeSettings = document.getElementById("close-drawer");
-      if (closeSettings) closeSettings.addEventListener("click", closeAllDrawers);
+      if (closeSettings) {
+        closeSettings.addEventListener("click", () => {
+          closeDrawers();
+          syncNavActive();
+        });
+      }
 
       const closeProfile = document.getElementById("close-profile-drawer");
-      if (closeProfile) closeProfile.addEventListener("click", closeAllDrawers);
-
-      const closeFriends = document.getElementById("close-friends-drawer");
-      if (closeFriends) closeFriends.addEventListener("click", closeAllDrawers);
+      if (closeProfile) {
+        closeProfile.addEventListener("click", () => {
+          closeDrawers();
+          syncNavActive();
+        });
+      }
 
       function hasOpenOverlay() {
         const keyModal = document.getElementById("keyConfirm");
@@ -565,7 +861,8 @@
           drawerOpen ||
           (keyModal && !keyModal.hidden) ||
           (accPopup && !accPopup.hidden) ||
-          (chatsMenu && !chatsMenu.hidden)
+          (chatsMenu && !chatsMenu.hidden) ||
+          currentMainView === "friends-view"
         );
       }
 
@@ -582,16 +879,20 @@
           return true;
         }
 
-        const chatsMenu = document.getElementById("savedChatsMenu");
-        if (chatsMenu && !chatsMenu.hidden) {
-          chatsMenu.hidden = true;
-          const toggle = document.getElementById("savedChatsToggle");
-          if (toggle) toggle.setAttribute("aria-expanded", "false");
+        if (savedChatsMenu && !savedChatsMenu.hidden) {
+          savedChatsMenu.hidden = true;
+          if (savedChatsToggle) savedChatsToggle.setAttribute("aria-expanded", "false");
           return true;
         }
 
         if (drawers.some(d => !d.classList.contains("hidden"))) {
-          closeAllDrawers();
+          closeDrawers();
+          syncNavActive();
+          return true;
+        }
+
+        if (currentMainView === "friends-view") {
+          showMainView("chat");
           return true;
         }
 
