@@ -73,7 +73,7 @@ body {
   overflow: hidden;
 }
 
-/* Entry Screen: Sign In / Log In Only */
+/* Entry Screen: Sign In / Log In */
 .google-gate-screen {
   position: relative;
   z-index: 40;
@@ -128,11 +128,6 @@ body {
 
 .gate-login-box[hidden] {
   display: none !important;
-}
-
-.gate-submit-btn {
-  min-height: 44px;
-  width: 100%;
 }
 
 .gate-link-btn {
@@ -1038,6 +1033,9 @@ select optgroup {
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .secondary-btn {
@@ -1048,6 +1046,9 @@ select optgroup {
   padding: 0 12px;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .status-text {
