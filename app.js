@@ -189,6 +189,50 @@ let activeFriendId = null;
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+/* --- Firebase Integration Bridge --- */
+function getFirebaseAuth() {
+  return window.nerizpsFirebase?.auth || null;
+}
+
+function getFirebaseUser() {
+  return window.nerizpsFirebaseUser || getFirebaseAuth()?.currentUser || null;
+}
+
+async function signOutFirebaseIfSignedIn() {
+  const auth = getFirebaseAuth();
+  const fbUser = getFirebaseUser();
+  if (!auth || !fbUser) return;
+  try {
+    const { signOut } = await import("https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js");
+    await signOut(auth);
+  } catch (err) {
+    console.warn("Firebase signOut notice:", err);
+  }
+}
+
+window.addEventListener("nerizps:firebase-auth-changed", event => {
+  const fbUser = event.detail?.user || null;
+  if (!fbUser) return;
+
+  const current = getSignedInUser();
+  const email = (fbUser.email || current?.email || "").trim();
+  if (!email) return;
+
+  const custom = getCustomProfile();
+  const merged = {
+    name: (custom.name || "").trim() || fbUser.displayName || current?.name || email.split("@")[0],
+    email,
+    uid: fbUser.uid,
+    avatarDataUrl: custom.avatarDataUrl || fbUser.photoURL || current?.avatarDataUrl || "",
+    verified: true
+  };
+
+  sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(merged));
+  rememberAccount(merged);
+  renderAuthUI();
+  syncAccessGate();
+});
+
 /* --- Access Gate --- */
 function syncAccessGate() {
   const user = getSignedInUser();
@@ -248,24 +292,41 @@ function saveCustomProfile(partial) {
 
 function getEffectiveProfile() {
   const signedIn = getSignedInUser();
+  const fbUser = getFirebaseUser();
   const custom = getCustomProfile();
   const name =
     (custom.name || "").trim() ||
     (signedIn?.name || "").trim() ||
+    (fbUser?.displayName || "").trim() ||
     (signedIn?.email ? signedIn.email.split("@")[0] : "") ||
+    (fbUser?.email ? fbUser.email.split("@")[0] : "") ||
     "Guest";
+
+  const email = signedIn?.email || fbUser?.email || "";
 
   return {
     name,
-    email: signedIn?.email || "",
-    avatarDataUrl: custom.avatarDataUrl || signedIn?.avatarDataUrl || "",
-    isSignedIn: Boolean(signedIn?.email)
+    email,
+    avatarDataUrl: custom.avatarDataUrl || signedIn?.avatarDataUrl || fbUser?.photoURL || "",
+    isSignedIn: Boolean(email)
   };
 }
 
 function getSignedInUser() {
   try {
-    return JSON.parse(sessionStorage.getItem(GOOGLE_USER_KEY) || "null");
+    const stored = JSON.parse(sessionStorage.getItem(GOOGLE_USER_KEY) || "null");
+    if (stored && stored.email) return stored;
+    const fbUser = getFirebaseUser();
+    if (fbUser && fbUser.email) {
+      return {
+        name: fbUser.displayName || fbUser.email.split("@")[0],
+        email: fbUser.email,
+        uid: fbUser.uid,
+        avatarDataUrl: fbUser.photoURL || "",
+        verified: true
+      };
+    }
+    return null;
   } catch {
     return null;
   }
@@ -485,7 +546,8 @@ function initProfileControls() {
   }
 
   if (signOutBtn) {
-    signOutBtn.addEventListener("click", () => {
+    signOutBtn.addEventListener("click", async () => {
+      await signOutFirebaseIfSignedIn();
       setSignedInUser(null);
       setProfileFeedback("Signed out of email account.");
     });
@@ -501,6 +563,7 @@ function rememberAccount(user) {
   filtered.unshift({
     name: user.name || existing?.name || user.email.split("@")[0],
     email: user.email.trim(),
+    uid: user.uid || existing?.uid || "",
     avatarDataUrl: user.avatarDataUrl !== undefined ? user.avatarDataUrl : (existing?.avatarDataUrl || ""),
     verified: true
   });
@@ -1275,7 +1338,8 @@ if ($("accountPopup")) {
 }
 
 if ($("googleSignOut")) {
-  $("googleSignOut").addEventListener("click", () => {
+  $("googleSignOut").addEventListener("click", async () => {
+    await signOutFirebaseIfSignedIn();
     setSignedInUser(null);
   });
 }
