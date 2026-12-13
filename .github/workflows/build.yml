@@ -115,6 +115,11 @@ jobs:
                 .resize(size, size, { fit: 'contain' })
                 .png()
                 .toFile(`${dir}/ic_launcher_round.png`);
+
+              await sharp('app-icon.png')
+                .resize(size, size, { fit: 'contain' })
+                .png()
+                .toFile(`${dir}/ic_launcher_foreground.png`);
             }
           }
 
