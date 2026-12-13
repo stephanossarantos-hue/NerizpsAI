@@ -1,3 +1,4 @@
+
 name: Build NeriAI APK
 
 on:
@@ -11,26 +12,37 @@ permissions:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Download repository
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
+      # 2. Install Node.js
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
+          package-manager-cache: false
 
+      # 3. Install Java
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
+      # 4. Create Capacitor project
       - name: Create Capacitor project
         run: |
-          npm init -y
+          set -e
+
+          if [ ! -f package.json ]; then
+            npm init -y
+          fi
+
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
           cat > capacitor.config.json <<'EOF'
@@ -41,84 +53,130 @@ jobs:
           }
           EOF
 
+          # Check website files
+          if [ ! -f index.html ]; then
+            echo "ERROR: index.html is missing!"
+            exit 1
+          fi
+
           mkdir -p www
 
           cp index.html www/
-          cp app.js www/ 2>/dev/null || true
-          cp style.css www/ 2>/dev/null || true
-          cp -r assets www/ 2>/dev/null || true
 
+          if [ -f app.js ]; then
+            cp app.js www/
+          fi
+
+          if [ -f style.css ]; then
+            cp style.css www/
+          fi
+
+          if [ -d assets ]; then
+            cp -R assets www/assets
+          fi
+
+      # 5. Add Android platform
       - name: Add Android platform
         run: npx cap add android
 
-      - name: Generate app icons
+      # 6. Generate app icons
+      - name: Generate Android icons
         run: |
-          npm install sharp
+          set -e
 
-          mkdir -p android/app/src/main/res/mipmap-mdpi
-          mkdir -p android/app/src/main/res/mipmap-hdpi
-          mkdir -p android/app/src/main/res/mipmap-xhdpi
-          mkdir -p android/app/src/main/res/mipmap-xxhdpi
-          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+          if [ ! -f app-icon.png ]; then
+            echo "ERROR: app-icon.png is missing!"
+            exit 1
+          fi
+
+          npm install sharp
 
           node <<'EOF'
           const sharp = require('sharp');
 
-          const fs = require('fs');
+          const sizes = {
+            'mipmap-mdpi': 48,
+            'mipmap-hdpi': 72,
+            'mipmap-xhdpi': 96,
+            'mipmap-xxhdpi': 144,
+            'mipmap-xxxhdpi': 192
+          };
 
           async function generate() {
-            const source = 'app-icon.png';
-
-            if (!fs.existsSync(source)) {
-              throw new Error('app-icon.png was not found in the repository root.');
-            }
-
-            const sizes = {
-              'mipmap-mdpi': 48,
-              'mipmap-hdpi': 72,
-              'mipmap-xhdpi': 96,
-              'mipmap-xxhdpi': 144,
-              'mipmap-xxxhdpi': 192
-            };
-
             for (const [folder, size] of Object.entries(sizes)) {
-              await sharp(source)
-                .resize(size, size, { fit: 'contain' })
-                .png()
-                .toFile(`android/app/src/main/res/${folder}/ic_launcher.png`);
+              const output = `android/app/src/main/res/${folder}`;
 
-              await sharp(source)
+              await sharp('app-icon.png')
                 .resize(size, size, { fit: 'contain' })
                 .png()
-                .toFile(`android/app/src/main/res/${folder}/ic_launcher_round.png`);
+                .toFile(`${output}/ic_launcher.png`);
+
+              await sharp('app-icon.png')
+                .resize(size, size, { fit: 'contain' })
+                .png()
+                .toFile(`${output}/ic_launcher_round.png`);
             }
           }
 
-          generate().catch(err => {
-            console.error(err);
+          generate().catch(error => {
+            console.error(error);
             process.exit(1);
           });
           EOF
 
-      - name: Sync Capacitor
+      # 7. Sync Capacitor
+      - name: Sync Android
         run: npx cap sync android
 
-      - name: Build APK
+      # 8. Build APK
+      - name: Build NeriAI APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon assembleDebug
 
-      - name: Rename APK
+      # 9. Copy APK
+      - name: Prepare APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk NeriAI.apk
+          set -e
 
-      - name: Publish APK Release
-        uses: softprops/action-gh-release@v2
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK was not generated!"
+            exit 1
+          fi
+
+          cp "$APK" NeriAI.apk
+
+          ls -lh NeriAI.apk
+
+      # 10. Upload APK as workflow artifact
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v6
         with:
-          tag_name: NeriAI-v1.0.${{ github.run_number }}
-          name: NeriAI v1.0.${{ github.run_number }}
-          files: NeriAI.apk
-          make_latest: true
+          name: NeriAI-APK
+          path: NeriAI.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      # 11. Publish GitHub Release
+      - name: Publish NeriAI Release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+
+          TAG="NeriAI-v1.0.${GITHUB_RUN_NUMBER}"
+          TITLE="NeriAI v1.0.${GITHUB_RUN_NUMBER}"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" NeriAI.apk --clobber
+          else
+            gh release create "$TAG" NeriAI.apk \
+              --title "$TITLE" \
+              --notes "Automated NeriAI Android APK build." \
+              --latest
+          fi
+
+          echo "Successfully published $TITLE"
