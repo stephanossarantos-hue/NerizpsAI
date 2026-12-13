@@ -1,11 +1,10 @@
-
 name: Build NeriAI APK
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,46 +14,24 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: 20
 
-      - name: Setup Java
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: 17
 
-      - name: Install Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
-
-      - name: Install Pillow
-        run: pip install Pillow
-
-      - name: Prepare Website
-        run: |
-          mkdir -p www
-          cp index.html www/
-          cp app.js www/
-          cp style.css www/
-
-          if [ -d assets ]; then
-            cp -r assets www/
-          fi
-
-          test -f app-icon.png
-
-      - name: Setup Capacitor
+      - name: Create Capacitor project
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/android@6
-          npm install --save-dev @capacitor/cli@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
           cat > capacitor.config.json <<'EOF'
           {
@@ -64,49 +41,71 @@ jobs:
           }
           EOF
 
-          npx cap add android
+          mkdir -p www
 
-      - name: Generate NeriAI Icons
+          cp index.html www/
+          cp app.js www/ 2>/dev/null || true
+          cp style.css www/ 2>/dev/null || true
+          cp -r assets www/ 2>/dev/null || true
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Generate app icons
         run: |
-          python - <<'PY'
-          from PIL import Image
-          from pathlib import Path
+          npm install sharp
 
-          img = Image.open("app-icon.png").convert("RGBA")
+          mkdir -p android/app/src/main/res/mipmap-mdpi
+          mkdir -p android/app/src/main/res/mipmap-hdpi
+          mkdir -p android/app/src/main/res/mipmap-xhdpi
+          mkdir -p android/app/src/main/res/mipmap-xxhdpi
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
 
-          size = min(img.size)
-          x = (img.width - size) // 2
-          y = (img.height - size) // 2
-          img = img.crop((x, y, x + size, y + size))
+          node <<'EOF'
+          const sharp = require('sharp');
 
-          res = Path("android/app/src/main/res")
+          const fs = require('fs');
 
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192
+          async function generate() {
+            const source = 'app-icon.png';
+
+            if (!fs.existsSync(source)) {
+              throw new Error('app-icon.png was not found in the repository root.');
+            }
+
+            const sizes = {
+              'mipmap-mdpi': 48,
+              'mipmap-hdpi': 72,
+              'mipmap-xhdpi': 96,
+              'mipmap-xxhdpi': 144,
+              'mipmap-xxxhdpi': 192
+            };
+
+            for (const [folder, size] of Object.entries(sizes)) {
+              await sharp(source)
+                .resize(size, size, { fit: 'contain' })
+                .png()
+                .toFile(`android/app/src/main/res/${folder}/ic_launcher.png`);
+
+              await sharp(source)
+                .resize(size, size, { fit: 'contain' })
+                .png()
+                .toFile(`android/app/src/main/res/${folder}/ic_launcher_round.png`);
+            }
           }
 
-          for folder, dimension in sizes.items():
-              dest = res / folder
-              dest.mkdir(parents=True, exist_ok=True)
+          generate().catch(err => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF
 
-              icon = img.resize(
-                  (dimension, dimension),
-                  Image.Resampling.LANCZOS
-              )
-
-              icon.save(dest / "ic_launcher.png")
-              icon.save(dest / "ic_launcher_round.png")
-
-          print("NeriAI icons generated!")
-          PY
+      - name: Sync Capacitor
+        run: npx cap sync android
 
       - name: Build APK
+        working-directory: android
         run: |
-          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
