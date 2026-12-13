@@ -160,11 +160,14 @@ jobs:
 
           TAG="NeriAI-v1.0.${GITHUB_RUN_NUMBER}"
           TITLE="NeriAI v1.0.${GITHUB_RUN_NUMBER}"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/NeriAI.apk"
 
           gh release create "$TAG" \
             NeriAI.apk \
             --title "$TITLE" \
             --notes "NeriAI Android APK release.
+
+          [Download and install NeriAI.apk](${APK_URL})
 
           Package: com.neriai.app
           Platform: Android
@@ -173,3 +176,9 @@ jobs:
 
           echo "Release published successfully!"
           echo "Tag: $TAG"
+          echo "APK download: $APK_URL"
+
+          {
+            echo "## NeriAI APK"
+            echo "[Download and install NeriAI.apk](${APK_URL})"
+          } >> "$GITHUB_STEP_SUMMARY"
